@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 try:
     import markdown
@@ -109,9 +110,14 @@ def md_para_html(texto):
 
 def imprimir_pdf(edge, html_path, pdf_path):
     url = "file:///" + os.path.abspath(html_path).replace("\\", "/")
-    cmd = [edge, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-           "--print-to-pdf=" + os.path.abspath(pdf_path), url]
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+    # perfil próprio: com um Edge do usuário aberto no perfil padrão, o headless pode travar sem gerar o PDF
+    perfil = os.path.join(tempfile.gettempdir(), "exportar_docs_edge")
+    cmd = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+           "--user-data-dir=" + perfil, "--no-pdf-header-footer", "--print-to-pdf=" + os.path.abspath(pdf_path), url]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+    except subprocess.TimeoutExpired:
+        pass
     return os.path.exists(pdf_path) and os.path.getsize(pdf_path) > 0
 
 
