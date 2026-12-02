@@ -98,6 +98,17 @@
 - `stylesheet` — CSS separado do DAX (diff limpo); aceita **formatação condicional** (binding a
   medida/coluna via expressão de agregação) quando o CSS precisa reagir a dados sem reescrever a
   medida. Seletores-alvo do visual: `#htmlContent` (container) e `.htmlViewerEntry` (cada linha).
+  Para CSS **com tokens de cor** fora da medida de conteúdo, ligue a propriedade a uma medida de
+  texto (`Home CSS HTML`, pasta `92. Páginas HTML`, sem `dataCategory`) que devolve o CSS com
+  `" & [Cor Primária] & "` interpolado — mesma forma de binding do `imageData` do cartão novo:
+
+  ```json
+  "stylesheet": [ { "properties": { "stylesheet": { "expr": { "Measure": {
+      "Expression": { "SourceRef": { "Entity": "Medidas" } }, "Property": "Home CSS HTML" } } } } } ]
+  ```
+
+  Na UI é o botão *fx* ao lado de "Stylesheet"; confirme a forma gravada num `visual.json` salvo
+  pelo Desktop antes de replicar em lote.
 - Nomes de propriedade vêm do `capabilities.json` do visual — na dúvida, conferir no repo dm-p antes
   de inventar chave nova.
 
@@ -195,11 +206,21 @@ clicável e com `z` maior que o do visual HTML:
   "visual": {
     "visualType": "actionButton",
     "objects": {
-      "fill": [ { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } },
-        "selector": { "id": "default" } } ],
-      "outline": [ { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } } } ],
-      "text": [ { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } },
-        "selector": { "id": "default" } } ]
+      "fill": [
+        { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } } },
+        { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } },
+          "selector": { "id": "default" } }
+      ],
+      "outline": [
+        { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } } },
+        { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } },
+          "selector": { "id": "default" } }
+      ],
+      "text": [
+        { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } } },
+        { "properties": { "show": { "expr": { "Literal": { "Value": "false" } } } },
+          "selector": { "id": "default" } }
+      ]
     },
     "visualContainerObjects": {
       "visualLink": [
@@ -216,11 +237,16 @@ clicável e com `z` maior que o do visual HTML:
 }
 ```
 
+- `fill`, `outline` e `text` exigem **duas entradas** no array — uma estática (sem `selector`) e uma
+  com `"selector": {"id": "default"}`; com uma só, a propriedade pode ser descartada e o botão
+  aparece com fundo/borda/texto. Estados válidos de `id`: `default`, `hover`, `selected`,
+  `disabled`. Para o botão 100% transparente basta `default` com `show: false` em todas (ou
+  `transparency: 100D` em `fill`/`outline` quando se quiser manter `show: true`).
 - `type` alternativos do `visualLink` (catálogo confirmado em `reports:pbir-cli` §property-catalogue):
   `'Bookmark'` (+ propriedade `bookmark`), `'Drillthrough'` (`drillthroughSection`), `'WebUrl'`
   (`webUrl`), `'Back'`.
 - Manter o mapeamento botão HTML ↔ actionButton documentado no handoff da Fase 6 (posições mudam
-  juntas).
+  juntas: mover o card no HTML exige mover o `actionButton`).
 - Alternativa quando os alvos são itens de dados: button slicer (`advancedSlicerVisual`) ao lado do
   HTML, não sobreposto.
 
@@ -233,3 +259,9 @@ clicável e com `z` maior que o do visual HTML:
 - O visual **precisa** de pelo menos uma projeção em `content` — sem query, não renderiza nada
   (diferente do visual `image` do svg-dax, que usa `sourceField` sem query).
 - Sem `sampling`, o cross-filter não tem grão — `crossFilter.enabled` sozinho não faz nada.
+- `powerbi-report-author validate` devolve `succeededWithWarnings` ("unknown visual type") para o
+  GUID do HTML Content — esperado para custom visuals, não corrija. Use
+  `powerbi-report-author preview-visuals <.Report>` para inventariar as instâncias por GUID antes de
+  trocar de edição (lite ↔ standard).
+- `visualLink` é `visualContainerObjects` (dentro de `visual`, irmão de `objects`), nunca no nível
+  raiz do `visual.json`.

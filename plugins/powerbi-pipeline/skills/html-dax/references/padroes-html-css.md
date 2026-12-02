@@ -2,7 +2,9 @@
 
 > Todos os snippets seguem as convenções do SKILL.md: aspas simples nos atributos, cores por medida
 > de token (`" & [Cor …] & "`), zero JavaScript, autossuficiência (base64/SVG inline). Números
-> interpolados em CSS passam por `INT()`/`FORMAT en-US` (locale, D-22/D-23).
+> interpolados em CSS passam por `INT()`/`FORMAT en-US` (locale, D-22/D-23). Catálogo de tokens em
+> `galeria-html.md` §0. Layouts completos e verificados (tons, bento, anel CSS, ranking, etapas,
+> calendário de calor, funil, narrativa, tabela, Markdown, movimento): `galeria-html.md`.
 
 ## 1. Matriz de sanitização — lite (certificada) × standard
 
@@ -47,7 +49,8 @@ Estrutura HTML gerada pela medida (esqueleto DAX completo no SKILL.md):
 
 Notas DAX: `{{…}}` é ilustrativo — na medida os pontos variáveis são concatenação com tokens
 (`" & [Cor Positiva] & "`) e valores (`FORMAT(…, "pt-BR")`); o loop é `CONCATENATEX(dCardsConfig, …,
-"", dCardsConfig[Ordem], ASC)`.
+"", dCardsConfig[Ordem], ASC)`. O `:hover` é só realce: **hover nunca é a única via para um dado
+crítico** — não existe hover em touch/mobile, no export PDF nem para leitor de tela.
 
 ## 3. Landing page / welcome screen (hero + CTA falso)
 
@@ -111,7 +114,11 @@ ativo — padrão útil para dar feedback de slicers sem tooltip.
 </div></div>
 ```
 
-Frente = valor; verso = detalhe (meta, variação). Funciona na lite (só CSS).
+Frente = valor; verso = detalhe (meta, variação). Funciona na lite (só CSS). **Meta e variação não
+podem existir só no verso**: repita-as em texto visível na frente (linha pequena sob o valor, ex.:
+`Meta R$ 15,0 mi · −18%`) ou no tooltip (`data-tooltip-title-*`/`data-tooltip-value-*`) — em touch,
+export PDF e leitor de tela o hover não acontece. O flip é um bônus visual, não o único acesso ao
+número.
 
 ## 6. Lista com barras de progresso embutidas
 
@@ -162,8 +169,11 @@ para a medida real — card novo = **linha nova na tabela**, zero edição de la
 - **Fontes**: pilha segura `'Segoe UI', sans-serif` (fonte do tema PBI). Google Fonts só na
   standard (`<link>`/`@import`) e com justificativa — no Desktop + lite a fonte externa silenciosamente
   não carrega e o fallback assume.
-- **Ícones tipográficos**: `UNICHAR(9650)` ▲ / `UNICHAR(9660)` ▼ / `UNICHAR(8226)` • dispensam SVG
-  em indicadores simples.
+- **Ícones tipográficos**: `UNICHAR(9650)` ▲ / `UNICHAR(9660)` ▼ / `UNICHAR(8226)` • /
+  `UNICHAR(10003)` ✓ dispensam SVG em indicadores simples.
+- **Alfa sem token novo**: hex de 8 dígitos (`" & [Cor Primária] & "1A"` ≈ 10 %, `33` ≈ 20 %,
+  `B3` ≈ 70 %) para tints, bordas suaves e vidro — o Chromium do visual aceita `#RRGGBBAA`; a cor
+  derivada acompanha a troca de paleta.
 
 ## 9. CSS: object `stylesheet` vs `<style>` na medida
 
@@ -178,7 +188,29 @@ Default do kit: **estrutura no `stylesheet`, dados no HTML** — a medida emite 
 CSS estático mora no visual. `<style>` na medida quando o CSS é função do dado (ex.: keyframe com
 `animation-duration` vindo de medida — padrão Workout Wednesday 2024-47).
 
-## 10. Produtividade
+## 10. Acessibilidade e contraste no HTML
+
+O sandbox do HTML Content não herda as garantias de acessibilidade dos visuais nativos — elas
+precisam ser construídas no markup e compensadas no relatório:
+
+- **Piso tipográfico: 9 pt = 12 px.** O Power BI mede fonte em pt; CSS mede em px (1 pt ≈ 1,33 px).
+  Nenhum `font-size` abaixo de `12px` — nem em rótulo, pill ou rodapé.
+- **Contraste 4,5:1** (WCAG AA) entre texto e fundo. Em fundo com `linear-gradient`, validar o
+  contraste **nos dois extremos** (cor inicial e cor final) — o texto passa sobre ambos; se um deles
+  falha, o texto falha. Ferramenta: qualquer contrast checker com os hex dos tokens de `91. Cores`.
+- **Sem alt text nem `tabOrder`.** O visual HTML não expõe texto alternativo, nem ordem de tabulação
+  por elemento, nem cabeçalhos para leitor de tela — o leitor vê um único visual opaco. Compensação
+  obrigatória: um bookmark ou página "Tabela de dados" com os **mesmos números** em visual nativo
+  (tabela/matriz), alcançável por botão nativo visível; se a página HTML for a home, a tabela é a
+  primeira alternativa de navegação.
+- **Mesma medida = mesma cor.** O que é `[Cor Positiva]` no HTML tem de ser o mesmo hex do tema
+  JSON e dos visuais nativos ao lado — os tokens de `91. Cores` alimentam ambos; divergência quebra a
+  leitura do usuário e é falha de revisão.
+- **Cor nunca sozinha para estado**: variação positiva/negativa com ícone (`▲`/`▼`) ou sinal
+  textual além da cor.
+- **Hover não é via única** (§2 e §5): mobile, touch, export e leitor de tela não têm hover.
+
+## 11. Produtividade
 
 1. Desenvolver o HTML num arquivo `.html` local (preview instantâneo no navegador — o render é o
    mesmo Chromium) com valores mockados `{{…}}`.

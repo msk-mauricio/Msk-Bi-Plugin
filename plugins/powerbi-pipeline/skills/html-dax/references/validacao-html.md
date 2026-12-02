@@ -34,7 +34,9 @@ ROW (
 
 Exportar a coluna `html` e rodar a regex `: *\d+,\d+` (H4) e a inspeção de escaping (H2) fora do
 DAX (editor/script). Para extension measures, o mesmo `DEFINE MEASURE` funciona com a expressão
-embutida na query.
+embutida na query. Para H3, envolver com `CALCULATETABLE` e um filtro que zere o contexto (ex.:
+`dCalendario[Ano] = 1900`). Multi-linha via `pbi dax execute --file` (nunca `-e`) ou a ferramenta
+de query DAX do MCP `powerbi-modeling-mcp`.
 
 ## Receita — comparação lite × standard (H6)
 
