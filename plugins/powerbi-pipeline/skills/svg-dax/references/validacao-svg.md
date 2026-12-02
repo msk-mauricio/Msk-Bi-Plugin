@@ -63,9 +63,12 @@ def valida_svg(valor):
         erros.append(f"XML inválido: {e}")
     if "%23" in svg: erros.append("cor com %23 (usar # literal)")
     if "NaN" in svg or "Infinity" in svg: erros.append("NaN/Infinity (DIVIDE sem guarda)")
-    # locale pt-BR: vírgula entre dígitos dentro de atributo numérico = coordenada corrompida
-    if re.search(r"(?:x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|points|d)='[^']*\d,\d", svg):
-        erros.append("vírgula decimal em atributo (FORMAT en-US ou INT ausente)")
+    # locale pt-BR — atributo escalar: qualquer vírgula é corrupção
+    if re.search(r"\b(?:x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|offset|stroke-width|font-size|opacity|fill-opacity|stop-opacity)='[^']*,", svg):
+        erros.append("vírgula em atributo escalar (FORMAT en-US ou INT ausente)")
+    # locale pt-BR — listas (points, d, dasharray): a vírgula do par x,y é sintaxe; corrupção = dois separadores seguidos (12,5,20)
+    if re.search(r"\b(?:points|d|stroke-dasharray)='[^']*\d,\d+,\d", svg):
+        erros.append("vírgula decimal dentro de points/d (FORMAT en-US ausente)")
     if re.search(r"\dE\+", svg): erros.append("notação científica em coordenada")
     return erros
 ```
@@ -86,7 +89,7 @@ de círculos por ponto, coordenadas inteiras, amostragem no CONCATENATEX, ou mig
 | T5 | 1 ponto na série | filtro em 1 período | fallback (círculo único) ou BLANK — polyline de 1 par não desenha |
 | T6 | Negativos e zero | grupo com medida ≤ 0 | width/height nunca negativos; baseline correta |
 | T7 | Pior caso de tamanho | contexto mais denso + `ORDER BY [Len] DESC` | LenMax ≤ 32.766 (alerta > 29.000) |
-| T8 | Locale pt-BR | qualquer caso com fração | sem `\d,\d` em atributo, sem `E+` |
+| T8 | Locale pt-BR | qualquer caso com fração | nenhuma vírgula em atributo escalar; em `points`/`d` nenhum `\d,\d+,\d`; sem `E+` |
 | T9 | Rótulos longos | categoria de nome máximo em `<text>` | XML ok (`&` → `&amp;` via SUBSTITUTE) |
 
 Mínimo obrigatório no gate 4b: **T1 + T2 + T7 + T8**. Gate 7 (QA): matriz completa + passo 4, saída
@@ -97,7 +100,7 @@ em `docs/qa/validacao-svg.md` (tabela medida × caso × resultado + pendências)
 Extension measures moram no `.Report`, então `reload` basta (mudança TMDL exige reabrir o PBIP):
 
 ```text
-1. editar reportExtensions.json / visual.json
+1. editar reportExtensions.json / visual.json (ou o .tmdl e reabrir o PBIP)
 2. powerbi-report-author validate "powerbi/<Nome>.Report"
 3. powerbi-desktop status            → PID conectado, hasUnsavedChanges: false
 4. powerbi-desktop reload --pid <pid>
@@ -123,6 +126,9 @@ indisponibilidade não bloqueia gate (D-14).
 ## 5. Preview rápido durante a autoria (antes do DAX)
 
 Montar o SVG estático com valores reais do modelo, salvar como `.svg` no scratchpad, abrir no browser
-e colher feedback **antes** de converter em DAX (workflow do plugin `reports:svg-visuals`). Para
-render sintético automatizado: navegador headless (Playwright) sobre o arquivo — valida o documento,
+e colher feedback **antes** de converter em DAX (workflow do plugin `reports:svg-visuals`). Para ver a
+string completa como o Power BI a usa (`<img src='data:image/svg+xml;utf8,…'>` numa página `.html`),
+troque `#` por `%23` **só no preview** — no `<img>` cru o `#` inicia um fragmento de URL e a imagem
+aparece quebrada sem erro de console; no Power BI é `#` literal (o host codifica ao montar o `src`).
+Para render sintético automatizado: navegador headless (Playwright) sobre o arquivo — valida o documento,
 não substitui o passo 4 (que valida o pipeline dataCategory → visual).
