@@ -2,6 +2,8 @@
 
 Complete visual and structural specification extracted from the reference .docx template. Every measurement, color, font size, and spacing value is exact. Follow these specs precisely when generating the document.
 
+> **Caminho recomendado:** `scripts/gerar-docx.js` já implementa esta spec com a identidade MSK Code por padrão (seção 13). Esta spec existe para auditar a saída e para estender o gerador com novas seções sem quebrar a identidade visual. Antes de escrever geração à mão, leia a seção 14 (armadilhas verificadas).
+
 ## Table of Contents
 
 1. [Page Setup](#1-page-setup)
@@ -16,6 +18,9 @@ Complete visual and structural specification extracted from the reference .docx 
 10. [Lists](#10-lists)
 11. [Section Catalog](#11-section-catalog)
 12. [Logo Asset](#12-logo-asset)
+13. [Gerador orientado a dados (gerar-docx.js)](#13-gerador-orientado-a-dados-gerar-docxjs)
+14. [Armadilhas verificadas em produção](#14-armadilhas-verificadas-em-produção)
+15. [Validação da saída](#15-validação-da-saída)
 
 ---
 
@@ -171,6 +176,34 @@ All content is center-aligned with vertical spacing creating visual hierarchy:
 }
 ```
 
+### Vertical Spacers (correção — capa comprimida)
+
+A altura de um parágrafo vazio vem da **marca de parágrafo** (`run` do `Paragraph`), não de um `TextRun` de texto vazio. Usar `TextRun({ text: "", size })` como espaçador faz a capa sair ~43 pt comprimida para cima.
+
+```javascript
+// ✅ ocupa a altura de uma linha de 22 pt
+new Paragraph({ spacing: { after: 200 }, alignment: AlignmentType.CENTER, run: { size: 44, font: "Arial" } })
+
+// ❌ ocupa a altura padrão — a capa sai comprimida
+new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: "", size: 44 })] })
+```
+
+Distribuição usada por `scripts/gerar-docx.js` (cada bloco de espaçadores herda o corpo do texto seguinte):
+
+| # | Parágrafos | `spacing.after` | `size` da marca | Conteúdo |
+|---|---|---|---|---|
+| 1 | 6 vazios | 60 | corpo | — |
+| 2 | 3 vazios | 200 | 44 | — |
+| 3 | 1 | 200 | 56 | `DOCUMENTAÇÃO COMPLETA` |
+| 4 | 2 vazios | 100 | 30 | — |
+| 5 | 1 | 100 | 30 | `Modelo Semântico Power BI` |
+| 6 | 3 vazios | 400 | 26 | — |
+| 7 | 1 | 400 | 26 | `{Model Name}` |
+| 8 | 2 vazios | 60 | 22 | — |
+| 9 | 1 | 60 | 22 | `Versão X.X  \|  DD de Mês de AAAA` |
+| 10 | 9 vazios | — | 18 | — |
+| 11 | 1 | — | 18 | `Gerado automaticamente a partir dos arquivos PBIR/TMDL` |
+
 ### Cover Content docx-js Implementation
 
 ```javascript
@@ -243,28 +276,34 @@ new Paragraph({
 
 ### Heading Styles
 
+> **Correção (títulos azuis de 16 pt):** os títulos **precisam** ser redefinidos em `styles.default.heading1` / `heading2`. Declará-los em `paragraphStyles` com `id: "Heading1"` gera `styleId` duplicado e o Word aplica o built-in (azul padrão do Office, 16 pt) em vez de `#367DD9` / 14 pt. Se o H1 sair num azul diferente/maior que o da marca, é isso.
+
 ```javascript
-paragraphStyles: [
-  {
-    id: "Heading1",
-    name: "Heading 1",
-    basedOn: "Normal",
-    next: "Normal",
-    quickFormat: true,
-    run: { size: 28, bold: true, color: "367DD9", font: "Arial" },
-    paragraph: { spacing: { before: 300, after: 200 }, outlineLevel: 0 }
+styles: {
+  default: {
+    document: { run: { font: "Arial", size: 18, color: "212121" } },
+    heading1: {
+      run: { size: 28, bold: true, color: "367DD9", font: "Arial" },
+      paragraph: { spacing: { before: 300, after: 200 }, outlineLevel: 0 }
+    },
+    heading2: {
+      run: { size: 24, bold: true, color: "3299D9", font: "Arial" },
+      paragraph: { spacing: { before: 240, after: 160 }, outlineLevel: 1 }
+    }
   },
-  {
-    id: "Heading2",
-    name: "Heading 2",
-    basedOn: "Normal",
-    next: "Normal",
-    quickFormat: true,
-    run: { size: 24, bold: true, color: "3299D9", font: "Arial" },
-    paragraph: { spacing: { before: 240, after: 160 }, outlineLevel: 1 }
-  }
-]
+  paragraphStyles: [
+    { id: "Normal", name: "Normal", quickFormat: true, run: { font: "Arial", size: 18, color: "212121" } },
+    { id: "TOC1", name: "toc 1", basedOn: "Normal", next: "Normal", paragraph: { spacing: { after: 100 } } },
+    { id: "TOC2", name: "toc 2", basedOn: "Normal", next: "Normal", paragraph: { spacing: { after: 100 }, indent: { left: 200 } } }
+  ]
+}
 ```
+
+### Page Breaks and Numbering
+
+- Cada seção numerada (H1) começa em **página nova** (`pageBreakBefore: true`). Só o H1 `Sumário` não tem quebra — ele abre a seção 2. Sem isso, todas as seções saem emendadas.
+- H1 numerados `1.`, `2.`, `3.` … na ordem de geração; H2 numerados com o número do H1 pai (`3.1 Colunas`, `3.2 Fonte de Dados (Power Query)`).
+- Seções sem dados são omitidas e a numeração se reajusta — não invente conteúdo para preencher lacunas.
 
 ### Body Text
 
@@ -355,6 +394,8 @@ new TableOfContents("Sumário", {
 })
 ```
 
+> **Correção (sumário vazio):** ative `features: { updateFields: true }` no `Document`. Sem isso o sumário abre vazio, porque os números de página só existem depois que o Word recalcula os campos.
+
 ---
 
 ## 8. Tables
@@ -376,8 +417,11 @@ All tables in the document follow the same visual pattern. This is critical for 
   },
   // Cell margins are set at table level
   // Left/Right cell margin: 10 DXA (very tight, content relies on cell-level margins)
+  columnWidths: [...] // soma obrigatoriamente 9840
 }
 ```
+
+> **Correção (bordas pretas e grossas):** usar só as bordas de tabela (`size 4`, `auto`) deixa a grade preta e pesada. Declare também bordas **por célula**, que se sobrepõem às da tabela: `single`, `size: 1`, cor `#D9D9D9` (cinza claro da paleta) nos 4 lados. É o que `scripts/gerar-docx.js` faz.
 
 ### Header Row (First Row)
 
@@ -453,6 +497,14 @@ These are the column width patterns used across the document. Adapt proportional
 
 **2-column tables** (e.g., Visuais Customizados):
 - Col 1: 4000, Col 2: 5840
+
+**Larguras adicionais usadas pelo gerador** (seções sem largura definida acima):
+- Colunas de tabela, variante com coluna de ordenação: 2600 / 1200 / 1500 / 4540
+- Relacionamentos (4 col: Origem (N), Destino (1), Tipo, Filtragem): 3000 / 3000 / 2000 / 1840
+- Padrões DAX (3 col): 2400 / 3200 / 4240
+- Convenções de Nomenclatura (3 col): 2200 / 3800 / 3840
+
+Para uma tabela sem largura padrão, distribua 9840 igualmente e jogue o resto na última coluna.
 
 ---
 
@@ -563,3 +615,79 @@ new ImageRun({
 ```
 
 Note: For headers, images need to be added as inline or anchor elements in the header XML. The docx-js Header object supports ImageRun children.
+
+No docx-js, `transformation.width/height` são pixels a 9525 EMU/px — divida os EMU acima por 9525 para obter exatamente as mesmas dimensões. Mantenha a **largura** fixa e derive a altura da proporção do arquivo (o gerador lê a proporção do cabeçalho do PNG), para que logos de cliente com outra proporção não saiam distorcidos. Logo ausente → aviso e documento sem logo (headers só com texto e borda).
+
+---
+
+## 13. Gerador orientado a dados (gerar-docx.js)
+
+Caminho **recomendado** para produzir o `.docx`: um único JSON descreve o documento e `scripts/gerar-docx.js` monta capa, sumário, headers, footer, paginação, estilos e todas as tabelas conforme esta spec. Contrato do JSON em `references/dados-schema.md`; exemplo funcional (modelo fictício `VendasExemplo`) em `references/dados-exemplo.json`.
+
+```bash
+cd <scratchpad>
+npm install docx jszip     # o docx 9.x não traz mais o jszip (usa fflate); o jszip é usado na validação
+node <skill>/scripts/gerar-docx.js dados.json "Documentacao_<NomeDoModelo>.docx"
+# OK: Documentacao_<Nome>.docx (<KB>) — identidade MSK Code
+```
+
+**Identidade padrão do gerador = MSK Code** (os mesmos tokens das seções 2, 3 e 12): primária `#367DD9`, secundária `#3299D9`, linhas alternadas `#FCEFDC`, cinza claro `#D9D9D9`, Arial em tudo (Consolas nos caminhos de arquivo), corpo 9 pt, logo `assets/msk-code-logo.png`.
+
+O bloco opcional `marca` do JSON sobrescreve **só a identidade**, para cliente que peça a própria marca (a estrutura nunca muda):
+
+| Campo | Padrão (MSK Code) | Aplica em |
+|---|---|---|
+| `empresa` | — | Autor nas propriedades do `.docx` (se `modelo.autor` faltar) |
+| `corPrimaria` | `#367DD9` | H1, cabeçalho das tabelas, borda do header, título da capa |
+| `corSecundaria` | `#3299D9` | H2, subtítulo da capa |
+| `corDestaque` | `#FCEFDC` | linhas alternadas das tabelas (use tom claro — o texto continua `#212121`) |
+| `fonteTitulo` | `Arial` | título da capa |
+| `fonteCorpo` | `Arial` | corpo, títulos, tabelas, notas |
+| `fonteRodape` | `Arial` | header e footer |
+| `logoPath` | `assets/msk-code-logo.png` | headers da capa e do miolo (relativo ao diretório do JSON) |
+
+Regras: cores aceitam `#RRGGBB` ou `RRGGBB` (inválida → aviso e mantém o padrão); preencha `marca` só com o que o usuário informou — nunca invente cores ou logo do cliente; cinzas, tamanhos, margens e larguras são fixos de propósito.
+
+Extras do gerador além da spec original: caminhos de arquivo em Consolas 8 pt `#37474F` com `indent.left: 300` (um parágrafo por linha — quebre caminhos longos); `secoesExtras` (ex.: Segurança RLS, Pendências) na mesma formatação; observações de relacionamentos como lista com marcadores (seção 10).
+
+---
+
+## 14. Armadilhas verificadas em produção
+
+Cada item foi observado gerando o documento e comparando o PDF com o da referência. Já estão corrigidos em `scripts/gerar-docx.js` — **não reescreva a geração à mão** sem considerá-los.
+
+| Sintoma | Causa | Correção |
+|---|---|---|
+| Títulos saem no azul padrão do Office, 16 pt | `paragraphStyles` com `id: "Heading1"` duplica o styleId built-in | definir em `styles.default.heading1` / `heading2` (seção 5) |
+| Capa comprimida ~43 pt para cima | espaçadores usando `TextRun({ text: "", size })` | usar `Paragraph({ run: { size } })` (seção 4) |
+| Sumário abre vazio | campo TOC nunca recalculado | `features: { updateFields: true }` (seção 7) |
+| `python-docx` falha com `style = None`; validadores reclamam | nenhum estilo marcado como padrão | `w:default="1"` no estilo `Normal` (o docx 9.x já emite; o gerador injeta via pós-processamento quando falta) |
+| Bordas das tabelas saem pretas e grossas | usar só as bordas de tabela (`size 4`, `auto`) | bordas **por célula**: `size 1`, `#D9D9D9` (seção 8) |
+| Todas as seções emendadas numa página | falta de quebra | `pageBreakBefore: true` em todo H1 numerado (seção 5) |
+| `Pacote jszip não encontrado` | docx 9.x não depende mais do jszip | `npm install docx jszip` (o gerador cai no `fflate` do docx se o jszip faltar) |
+
+---
+
+## 15. Validação da saída
+
+1. O arquivo abre e tem tamanho não trivial (tipicamente > 20 KB):
+   `node -e "console.log(require('fs').statSync('<arquivo>').size)"`
+2. A contagem de H1 bate com o conteúdo (Sumário + uma por bloco + uma por tabela + uma por seção extra). O `word/document.xml` costuma vir em uma linha só — conte ocorrências, não linhas. Sem `unzip` (PowerShell puro), use o jszip da pasta de trabalho:
+
+   ```bash
+   node -e "require('jszip').loadAsync(require('fs').readFileSync('<arquivo>')).then(z=>z.file('word/document.xml').async('string')).then(x=>console.log((x.match(/w:val=\"Heading1\"/g)||[]).length))"
+   ```
+
+   Com `unzip`: `unzip -p <arquivo> word/document.xml | grep -o 'w:val="Heading1"' | wc -l`
+3. Abrindo no Word: capa com logo MSK Code centralizado, sumário preenchido, H1 em `#367DD9` (azul padrão do Office maior = styleId duplicado, seção 14), linhas alternadas `#FCEFDC`, cada seção numerada em página nova.
+4. Se `marca` foi usado: cores/logo do cliente nos pontos da tabela da seção 13.
+
+Conferência visual objetiva — converter Word → PDF (Windows, Word instalado) e comparar com a spec ou com o documento gerado a partir de `references/dados-exemplo.json`:
+
+```powershell
+$word = New-Object -ComObject Word.Application; $word.Visible = $false; $word.DisplayAlerts = 0
+$doc = $word.Documents.Open("<caminho.docx>", $false, $true)
+$null = $doc.Fields.Update(); $doc.SaveAs([ref]"<caminho.pdf>", [ref]17); $doc.Close(0); $word.Quit()
+```
+
+`Fields.Update()` antes do `SaveAs` garante sumário e números de página preenchidos no PDF.

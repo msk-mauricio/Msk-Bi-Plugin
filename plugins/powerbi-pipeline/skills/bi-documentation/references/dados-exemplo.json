@@ -1,0 +1,194 @@
+{
+  "modelo": {
+    "nome": "VendasExemplo",
+    "versao": "1.0",
+    "data": "3 de Setembro de 2026"
+  },
+  "visaoGeral": {
+    "intro": "O modelo semântico VendasExemplo é um modelo de importação (Import Mode) que consolida as vendas da Empresa Exemplo e as metas mensais por vendedor. Utiliza o esquema estrela (Star Schema) com duas tabelas fato e quatro tabelas dimensão, além de uma tabela dedicada para medidas DAX.",
+    "cabecalhos": ["Propriedade", "Valor"],
+    "linhas": [
+      ["Nome do Modelo", "VendasExemplo"],
+      ["Modo de Armazenamento", "Import"],
+      ["Cultura / Idioma", "pt-BR"],
+      ["Nível de Compatibilidade", "1600"],
+      ["Total de Tabelas", "7 (2 Fato + 4 Dimensão + 1 Medidas)"],
+      ["Total de Medidas DAX", "18"],
+      ["Fonte de Dados", "Excel (VendasExemplo.xlsx)"],
+      ["Formato do Projeto", "PBIP (TMDL + PBIR)"]
+    ]
+  },
+  "arquitetura": {
+    "intro": "O modelo segue o padrão Star Schema com as seguintes tabelas:",
+    "cabecalhos": ["Tabela", "Tipo", "Descrição"],
+    "linhas": [
+      ["fVendas", "Fato", "Itens vendidos por pedido, com quantidade, valor bruto, desconto e custo"],
+      ["fMetas", "Fato", "Meta mensal de receita por vendedor"],
+      ["dCliente", "Dimensão", "Clientes com segmento, cidade e estado"],
+      ["dProduto", "Dimensão", "Produtos com categoria, subcategoria e marca"],
+      ["dVendedor", "Dimensão", "Vendedores com regional e data de admissão"],
+      ["dCalendario", "Dimensão", "Calendário contínuo marcado como tabela de datas, com hierarquia ano › trimestre › mês"],
+      ["Medidas", "Medidas", "Tabela vazia que hospeda todas as medidas DAX"]
+    ]
+  },
+  "tabelas": [
+    {
+      "nome": "fVendas",
+      "tipo": "Fato",
+      "descricao": "Tabela fato de vendas na granularidade item de pedido. Principal fonte para análises de receita, margem e ticket médio.",
+      "colunas": {
+        "cabecalhos": ["Coluna", "Tipo", "Sumarizar", "Descrição"],
+        "linhas": [
+          ["IdPedido", "string", "none", "Número do pedido."],
+          ["DataVenda", "dateTime", "none", "Data da venda. FK para dCalendario."],
+          ["IdCliente", "int64", "none", "FK para dCliente."],
+          ["IdProduto", "int64", "none", "FK para dProduto."],
+          ["IdVendedor", "int64", "none", "FK para dVendedor."],
+          ["Quantidade", "int64", "sum", "Unidades vendidas."],
+          ["ValorBruto", "decimal", "sum", "Valor bruto do item (R$)."],
+          ["Desconto", "decimal", "sum", "Desconto concedido no item (R$)."],
+          ["Custo", "decimal", "sum", "Custo do item (R$)."]
+        ]
+      },
+      "fonteDados": {
+        "titulo": "Fonte de Dados (Power Query)",
+        "texto": "Origem: Excel — tbVendas (arquivo VendasExemplo.xlsx). Tipagem de colunas e remoção de colunas de auditoria aplicadas no Power Query."
+      }
+    },
+    {
+      "nome": "fMetas",
+      "tipo": "Fato",
+      "descricao": "Meta mensal de receita por vendedor. Granularidade: vendedor × mês.",
+      "colunas": {
+        "cabecalhos": ["Coluna", "Tipo", "Sumarizar", "Descrição"],
+        "linhas": [
+          ["IdVendedor", "int64", "none", "FK para dVendedor."],
+          ["DataMeta", "dateTime", "none", "Primeiro dia do mês da meta. FK para dCalendario."],
+          ["MetaReceita", "decimal", "sum", "Meta de receita do mês (R$)."]
+        ]
+      },
+      "fonteDados": {
+        "titulo": "Fonte de Dados (Power Query)",
+        "texto": "Origem: Excel — tbMetas (arquivo VendasExemplo.xlsx)."
+      }
+    },
+    {
+      "nome": "dCalendario",
+      "tipo": "Dimensão",
+      "descricao": "Calendário contínuo de 01/01/2024 a 31/12/2026, gerado pela função fxGeraCalendario no Power Query e marcado como tabela de datas.",
+      "colunas": {
+        "cabecalhos": ["Coluna", "Tipo", "Sumarizar", "Descrição"],
+        "linhas": [
+          ["Data", "dateTime", "none", "Chave. Uma linha por dia."],
+          ["Ano", "int64", "none", "Ano."],
+          ["MesNumero", "int64", "none", "Número do mês (1 a 12); ordena MesNome."],
+          ["MesNome", "string", "none", "Nome do mês, ordenado por MesNumero."],
+          ["Trimestre", "string", "none", "T1 a T4."]
+        ]
+      },
+      "fonteDados": {
+        "titulo": "Fonte de Dados (Power Query)",
+        "texto": "Origem: função fxGeraCalendario(dataInicial, dataFinal)."
+      }
+    },
+    {
+      "nome": "Medidas",
+      "tipo": "Medidas",
+      "descricao": "Tabela calculada vazia que concentra todas as medidas DAX do modelo, organizadas por display folder."
+    }
+  ],
+  "relacionamentos": {
+    "intro": "O modelo possui 6 relacionamentos, todos do tipo Muitos-para-Um (Many-to-One) com direção de filtragem única (do lado 1 para o lado N).",
+    "cabecalhos": ["Origem (N)", "Destino (1)", "Tipo", "Filtragem"],
+    "linhas": [
+      ["fVendas[DataVenda]", "dCalendario[Data]", "Muitos-para-Um", "Única"],
+      ["fVendas[IdCliente]", "dCliente[IdCliente]", "Muitos-para-Um", "Única"],
+      ["fVendas[IdProduto]", "dProduto[IdProduto]", "Muitos-para-Um", "Única"],
+      ["fVendas[IdVendedor]", "dVendedor[IdVendedor]", "Muitos-para-Um", "Única"],
+      ["fMetas[DataMeta]", "dCalendario[Data]", "Muitos-para-Um", "Única"],
+      ["fMetas[IdVendedor]", "dVendedor[IdVendedor]", "Muitos-para-Um", "Única"]
+    ],
+    "observacoes": [
+      "fMetas não se relaciona com dCliente nem com dProduto: a meta é definida por vendedor e mês, e comparações por cliente ou produto exigem rateio, fora do escopo desta versão."
+    ]
+  },
+  "medidas": {
+    "intro": "Todas as 18 medidas estão centralizadas na tabela Medidas. Abaixo, as principais, com expressão resumida, formato e descrição.",
+    "cabecalhos": ["Medida", "Expressão DAX", "Formato", "Descrição"],
+    "linhas": [
+      ["Receita Líquida", "SUMX ( fVendas, fVendas[ValorBruto] - fVendas[Desconto] )", "R$ #,0.00", "Valor bruto menos descontos."],
+      ["Quantidade de Pedidos", "DISTINCTCOUNT ( fVendas[IdPedido] )", "#,0", "Pedidos distintos no contexto."],
+      ["Ticket Médio", "DIVIDE ( [Receita Líquida], [Quantidade de Pedidos] )", "R$ #,0.00", "Receita líquida por pedido."],
+      ["Margem Bruta %", "DIVIDE ( [Receita Líquida] - SUM ( fVendas[Custo] ), [Receita Líquida] )", "0.0%", "Margem sobre a receita líquida."],
+      ["Meta Receita", "SUM ( fMetas[MetaReceita] )", "R$ #,0.00", "Meta do período."],
+      ["Atingimento Meta", "DIVIDE ( [Receita Líquida], [Meta Receita] )", "0.0%", "Realizado sobre a meta."],
+      ["Receita Ano Anterior", "CALCULATE ( [Receita Líquida], DATEADD ( dCalendario[Data], -1, YEAR ) )", "R$ #,0.00", "Mesmo período do ano anterior."]
+    ]
+  },
+  "padroesDax": {
+    "intro": "O modelo utiliza padrões DAX reconhecidos pela comunidade:",
+    "cabecalhos": ["Padrão", "Medidas que Utilizam", "Descrição"],
+    "linhas": [
+      ["SUM / SUMX", "Receita Líquida, Meta Receita, Custo Total", "Agregações sobre colunas de fato, com iteração quando há cálculo por linha."],
+      ["DIVIDE", "Ticket Médio, Margem Bruta %, Atingimento Meta", "Divisão segura contra zero e vazio."],
+      ["Inteligência de tempo", "Receita Ano Anterior, Receita YTD, Variação % Anual", "Funções DATEADD e TOTALYTD sobre dCalendario marcada como tabela de datas."]
+    ]
+  },
+  "nomenclatura": {
+    "intro": "O modelo segue convenções consistentes de nomenclatura:",
+    "cabecalhos": ["Elemento", "Convenção", "Exemplos"],
+    "linhas": [
+      ["Tabelas Fato", "Prefixo 'f' + nome em PascalCase", "fVendas, fMetas"],
+      ["Tabelas Dimensão", "Prefixo 'd' + nome em PascalCase", "dCliente, dProduto, dCalendario"],
+      ["Colunas", "PascalCase sem espaços", "DataVenda, ValorBruto"],
+      ["Medidas", "Nome de negócio com espaços", "Receita Líquida, Ticket Médio"],
+      ["Variáveis DAX", "Prefixo '__'", "__ReceitaAnterior"]
+    ]
+  },
+  "fontesDados": {
+    "intro": "Todas as tabelas têm origem em um único arquivo Excel:",
+    "cabecalhos": ["Tabela", "Fonte", "Sheet/Tabela", "Observações"],
+    "linhas": [
+      ["fVendas", "VendasExemplo.xlsx", "tbVendas", "Tipagem de colunas no Power Query"],
+      ["fMetas", "VendasExemplo.xlsx", "tbMetas", "—"],
+      ["dCliente", "VendasExemplo.xlsx", "tbClientes", "Remove duplicidades por IdCliente"],
+      ["dProduto", "VendasExemplo.xlsx", "tbProdutos", "—"],
+      ["dVendedor", "VendasExemplo.xlsx", "tbVendedores", "—"],
+      ["dCalendario", "fxGeraCalendario", "—", "Gerada no Power Query"]
+    ],
+    "caminho": [
+      "C:\\Projetos\\EmpresaExemplo\\dados\\",
+      "VendasExemplo.xlsx"
+    ],
+    "nota": "Nota: O caminho é absoluto e específico da máquina local. Para compartilhar o projeto, parametrize o caminho no Power Query (parâmetro caminhoDados)."
+  },
+  "paginas": {
+    "intro": "O relatório possui 3 páginas em 1920×1080, com tema TemaExemplo.json e navegação por pageNavigator.",
+    "cabecalhos": ["Página", "Nome", "Visuais", "Descrição"],
+    "linhas": [
+      ["1", "Visão Executiva", "9", "KPIs de receita, margem e atingimento de meta com evolução mensal."],
+      ["2", "Vendas por Cliente", "11", "Ranking de clientes, segmento e região com drill-through para o detalhe do pedido."],
+      ["3", "Metas", "8", "Realizado versus meta por vendedor e mês, com barras divergentes."]
+    ],
+    "visuaisCustomizados": {
+      "cabecalhos": ["Visual", "Tipo"],
+      "linhas": [
+        ["Deneb", "Visual declarativo (Vega-Lite)"]
+      ]
+    },
+    "bookmarks": "O relatório possui 3 bookmarks configurados para alternar entre a visão mensal e a acumulada."
+  },
+  "secoesExtras": [
+    {
+      "titulo": "Segurança (RLS)",
+      "intro": "Uma role restringe cada vendedor às próprias vendas.",
+      "cabecalhos": ["Role", "Tabela", "Expressão DAX"],
+      "linhas": [
+        ["Vendedor", "dVendedor", "[Email] = USERPRINCIPALNAME()"]
+      ],
+      "subsecoes": [
+        { "titulo": "Pendências", "texto": "Validar a role com 'Exibir como' antes de publicar.", "nota": "Nota: a role não cobre fMetas por cliente, pois não há esse relacionamento." }
+      ]
+    }
+  ]
+}
