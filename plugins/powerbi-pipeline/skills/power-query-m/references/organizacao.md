@@ -132,12 +132,16 @@ in
 
 E consulte valores via função:
 ```m
-// fxLerParametro: função utilitária
-(chave as text) as any =>
+// fxLerParametro: lê um valor de dParametros pela chave.
+// Chave inexistente falha aqui, com mensagem clara, em vez de virar erro solto lá na frente.
+(chave as text) as text =>
 let
-    valor = Table.SelectRows(dParametros, each [Chave] = chave){0}[Valor]
+    __achados = Table.SelectRows(dParametros, each [Chave] = chave),
+    __valor = if Table.IsEmpty(__achados)
+              then error "fxLerParametro: chave '" & chave & "' não existe em dParametros"
+              else __achados{0}[Valor]
 in
-    valor
+    __valor
 ```
 
 Útil quando os parâmetros mudam com frequência sem precisar abrir o Power Query.
@@ -166,7 +170,9 @@ in
 | Função (`fxLimpaTexto`) | N/A (funções não carregam) |
 | Lookup auxiliar não usado direto | ❌ Desmarcado |
 
-**Cuidado comum:** desmarcar Enable Load em uma query que outra query depende (via Reference) NÃO faz a dependente quebrar — ela continua funcionando porque a referência é resolvida em build time. Só significa que a intermediária não vai para o modelo.
+**Cuidado comum:** desmarcar Enable Load em uma query que outra referencia NÃO quebra a dependente. "Enable load" decide uma coisa só: se aquela query vira tabela do modelo semântico. A referência entre queries continua sendo avaliada normalmente a cada refresh — e por isso não é de graça: cada dependente executa a intermediária inteira de novo (ver "Referência não é cache" em [`performance.md` §5](performance.md#5-tablebuffer-e-listbuffer)).
+
+**A outra caixa: "Include in report refresh".** Desmarcada, a query deixa de ser atualizada pelo refresh do relatório — só quando você mandar explicitamente. Serve para fonte cara e estável (de-para histórico congelado). Não é atalho para esconder query lenta: o dado simplesmente para de acompanhar a origem.
 
 ---
 
@@ -244,7 +250,8 @@ in
 - **Reuso:** várias fatos podem referenciar a mesma `stgClientesMerge`
 - **Troubleshoot:** sabe exatamente em qual camada procurar um problema
 - **Query Folding:** a camada Fonte costuma manter folding até onde possível
-- **Refresh controlado:** fontes pesadas podem ter tratamento em cache intermediário
+
+**O custo dessa separação:** camada intermediária não é cache. `stgClientesMerge` referenciada por três queries é executada três vezes no refresh. Com folding até o fim, o servidor absorve e o custo é baixo; sem folding (Excel, CSV, API), o tempo se multiplica pelo número de consumidores — nesse caso, achate as camadas ou materialize antes do Power BI. Detalhe em [`performance.md` §5](performance.md#5-tablebuffer-e-listbuffer).
 
 **Quando NÃO usar essa separação:** projetos pequenos (<10 queries) ou queries triviais (só conectar e carregar). Força não compensa.
 
@@ -262,17 +269,22 @@ in
 
 | Step default | Renomeado |
 |---|---|
-| `Source` | `Conexao` ou deixe `Source` (é idiomático) |
-| `Navigation` | `TabelaFonte` |
-| `Changed Type` | `TiposAjustados` |
-| `Removed Columns` | `ColunasRemovidas` (ou algo mais específico: `RemoveColunasAuditoria`) |
-| `Filtered Rows` | `FiltroDataValida` (ou outro filtro específico) |
-| `Added Custom` | `AddColunaMargem` |
-| `Grouped Rows` | `AgrupadoPorCliente` |
-| `Merged Queries` | `MergeComProduto` |
-| `Expanded Product` | `ExpandeNomeProduto` |
+| `Source` | deixe `Source` — é idiomático e todo mundo reconhece |
+| `Navigation` | `tabelaFonte` |
+| `Changed Type` | `tiposAjustados` |
+| `Removed Columns` | `removidasColunasAuditoria` (diga QUAIS colunas, não só "colunas removidas") |
+| `Filtered Rows` | `filtradasDatasValidas` (ou o filtro específico aplicado) |
+| `Added Custom` | `adicionadaMargem` |
+| `Grouped Rows` | `agrupadoPorCliente` |
+| `Merged Queries` | `mescladoComProduto` |
+| `Expanded Product` | `expandidoNomeProduto` |
 
 **Convenção Dashmaker:** use camelCase para steps (consistente com queries/parâmetros), sem acentos e sem espaços.
+
+**Regras de nome de etapa** (valem tanto para camelCase quanto para nomes com espaço):
+- Comece com um verbo no passado/particípio que diga o que a etapa fez: `filtradasVendasAtivas`, `removidasColunasAuditoria`, `tiposAjustados`
+- Se o nome tiver espaço ou caractere especial, ele precisa da sintaxe `#"Nome Com Espaços"`: `#"Filtradas Vendas Ativas"`
+- Máximo de 50 caracteres — nome maior que isso costuma indicar etapa fazendo coisa demais (quebre em duas)
 
 **Exemplo antes:**
 ```m
@@ -293,9 +305,9 @@ let
     Source = Sql.Database(...),
     tabelaFonte = Source{[Schema="dbo", Item="vw_vendas"]}[Data],
     tiposAjustados = Table.TransformColumnTypes(tabelaFonte, ...),
-    filtroDataInicial = Table.SelectRows(tiposAjustados, each [Data] >= dataInicial),
-    removeAuditoria = Table.RemoveColumns(filtroDataInicial, {"ColunaAuditoria1", "ColunaAuditoria2"}),
-    tiposFinais = Table.TransformColumnTypes(removeAuditoria, ...)
+    filtradasPorDataInicial = Table.SelectRows(tiposAjustados, each [Data] >= dataInicial),
+    removidasColunasAuditoria = Table.RemoveColumns(filtradasPorDataInicial, {"ColunaAuditoria1", "ColunaAuditoria2"}),
+    tiposFinais = Table.TransformColumnTypes(removidasColunasAuditoria, ...)
 in
     tiposFinais
 ```
@@ -313,6 +325,11 @@ in
 **Sintaxe de comentários em M:**
 - `// comentário de uma linha`
 - `/* comentário de múltiplas linhas */`
+
+**Regras para o comentário:**
+- Máximo de 225 caracteres por comentário — mais que isso vira documentação, e o lugar dela é a Description da query
+- Não comece com "Step", "Etapa" nem com número (`// 1. Filtra...`): o nome da etapa já cumpre esse papel
+- Não copie o código para dentro do comentário; explique a intenção
 
 **Onde usar:**
 
@@ -403,13 +420,13 @@ in
 - `fxLimpaTexto(texto)` — normaliza texto (trim, upper/lower, remove acentos)
 - `fxConverteMoeda(valor, moedaOrigem, moedaDestino, data)` — conversão com lookup de câmbio
 
-**Padrão de calendário Dashmaker** (template útil):
+**Padrão de calendário Dashmaker** (versão resumida — o template completo e canônico de `fxGeraCalendario`, com `MesAbrev`, `AnoMes`, `Semestre`, `EhDiaUtil` e semana do ano, está em [`transformacoes.md` §8](transformacoes.md#8-padrão-de-tabela-calendário); o projeto mantém **uma** função só, na pasta Funções, chamada por `dCalendario` — nunca duas cópias divergentes):
 ```m
 // fxGeraCalendario: gera tabela calendário entre duas datas
 (dataInicio as date, dataFim as date) as table =>
 let
-    __totalDias = Duration.Days(dataFim - dataInicio) + 1,
-    __listaDatas = List.Dates(dataInicio, __totalDias, #duration(1, 0, 0, 0)),
+    __TotalDias = Duration.Days(dataFim - dataInicio) + 1,
+    __listaDatas = List.Dates(dataInicio, __TotalDias, #duration(1, 0, 0, 0)),
     __tabela = Table.FromList(__listaDatas, Splitter.SplitByNothing(), {"Data"}),
     __comColunas = Table.AddColumn(__tabela, "Ano", each Date.Year([Data]), Int64.Type),
     __comMes = Table.AddColumn(__comColunas, "MesNum", each Date.Month([Data]), Int64.Type),
@@ -422,7 +439,7 @@ in
     __tipado
 ```
 
-Note o uso de `__camelCase` para variáveis internas (vetoriais, como `__listaDatas`, `__tabela`) e `__PascalCase` quando aplicável para escalares (como `__totalDias`).
+Note a convenção de variáveis internas: `__PascalCase` para escalar (`__TotalDias`) e `__camelCase` para vetorial (`__listaDatas`, `__tabela`).
 
 ---
 
@@ -434,7 +451,7 @@ Ao terminar a auditoria de organização, a query do usuário deveria:
 - [ ] Ter Enable Load coerente (desmarcado em intermediárias, marcado em finais)
 - [ ] Usar parâmetros em vez de valores hard-coded
 - [ ] Seguir o padrão Fonte → Staging → Modelo (quando o tamanho do projeto justifica)
-- [ ] Ter TODAS as etapas renomeadas em camelCase descritivo
+- [ ] Ter TODAS as etapas renomeadas em camelCase descritivo (verbo no passado, ≤ 50 caracteres)
 - [ ] Ter comentários `//` explicando regras de negócio e workarounds
 - [ ] Ter Description preenchida nas queries expostas ao modelo
 - [ ] Usar funções `fx` para lógica que se repete em 3+ lugares

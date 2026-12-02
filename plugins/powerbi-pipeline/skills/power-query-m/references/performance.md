@@ -33,6 +33,17 @@ No Power Query Editor, clique com botão direito em cada etapa. Olhe **"View Nat
 - ✅ **Habilitado** (azul/clicável) → folding OK até essa etapa
 - ❌ **Desabilitado** (cinza) → folding quebrou nessa ou numa etapa anterior
 
+Duas ressalvas sobre o "View Native Query":
+
+- **Ausência não é prova de quebra.** Vários conectores foldam sem expor consulta nativa (OData, Dataverse, alguns ODBC). Nesses casos o menu fica cinza mesmo com folding intacto — confirme pelo tempo de refresh ou pelo Query Diagnostics, não só pelo menu.
+- **Os primeiros steps enganam.** Em SQL, `Source` costuma não foldar (é o catálogo do banco) e a navegação seguinte folda. Olhe o último step que folda, não o primeiro.
+
+**As outras duas ferramentas de diagnóstico:**
+
+- **Query Diagnostics** (no Power Query Editor: aba Tools → Start Diagnostics → rode o preview → Stop Diagnostics). Gera queries com cada operação executada, tempo gasto e a consulta nativa efetivamente enviada. É o que responde "onde foram os 40 minutos", que o View Native Query não responde.
+- **Indicadores de folding por etapa** — ícones ao lado de cada step dizendo *folding / not folding / might fold / opaque / unknown*. **Só existem no Power Query Online** (dataflows, Fabric, Dataverse); o Power BI Desktop não os tem. Se o usuário edita a mesma query num dataflow, vale abrir por lá só para diagnosticar.
+  [Query folding indicators (Microsoft)](https://learn.microsoft.com/power-query/step-folding-indicators)
+
 ### O que sempre quebra folding
 
 | Função/padrão | Comportamento |
@@ -40,7 +51,8 @@ No Power Query Editor, clique com botão direito em cada etapa. Olhe **"View Nat
 | `Table.Buffer` | **Sempre quebra.** Materializa em memória local. |
 | `List.Buffer` | **Sempre quebra** (para listas no meio de transformações) |
 | Step `Replace Errors` (Table.ReplaceErrorValues) | Geralmente quebra |
-| Capitalização/trim em colunas (`Text.Trim`, `Text.Proper`) | Depende da fonte — muitas vezes quebra |
+| `Text.Proper` ("Capitalize Each Word") | **Sempre quebra** — não existe equivalente em SQL |
+| `Text.Upper`, `Text.Lower`, `Text.Trim` | Foldam em SQL Server (`UPPER`, `LOWER`, `LTRIM`/`RTRIM`); em outras fontes, depende |
 | Merge com query que não tem folding | Quebra |
 | `Table.Pivot` / `Table.Unpivot` | Frequentemente quebra (especialmente com nomes dinâmicos) |
 | Funções customizadas em `Table.AddColumn` ou `Table.TransformColumns` | **Sempre quebra** |
@@ -256,7 +268,7 @@ tiposAjustados = Table.TransformColumnTypes(colunasSelecionadas, {
 | `type time` | Time | Hora isolada |
 | `type text` | Text | Strings |
 | `type logical` | True/False | Booleanos |
-| `Currency.Type` | Fixed Decimal Number | Moeda (maior precisão que `number`) |
+| `Currency.Type` | Fixed Decimal Number | Moeda — 4 casas decimais fixas. Não tem *mais* casas que `number`; tem resultado determinístico, sem erro de ponto flutuante ao somar |
 
 ### Erro comum: texto com número
 
@@ -280,12 +292,15 @@ Se uma coluna é um código (CPF, CNPJ, CEP, código do produto "00123"), **SEMP
 
 ### Quando Buffer AJUDA
 
-1. **Tabela pequena referenciada múltiplas vezes:**
+1. **Tabela pequena usada várias vezes DENTRO da mesma query:**
    ```m
-   // dParametros é pequena (50 linhas) mas usada em 15 queries
-   // Com Buffer, ela carrega 1x em memória e todas as queries acessam a versão materializada
-   dParametrosBuffer = Table.Buffer(dParametros)
+   let
+       // dParametros é pequena (50 linhas) e aparece em 3 pontos desta query
+       dParametrosBuffer = Table.Buffer(dParametros),
+       ...
    ```
+
+   ⚠️ **O buffer não atravessa queries.** `Table.Buffer` materializa dentro da avaliação em que foi chamado. Se `dParametrosBuffer` for uma query separada referenciada por outras 15, cada uma delas reavalia tudo do zero — o buffer inclusive. Não economiza nada e ainda quebra o folding das 15. Veja "Referência não é cache", adiante.
 
 2. **Evitar re-execução em merges subsequentes:**
    ```m
@@ -326,11 +341,25 @@ Mesma lógica, mas para listas:
 
 ```m
 // ✅ Bom uso
-__listaClientesVip = List.Buffer(Table.Column(dClienteVip, "ClienteId")),
+__listaClientesVip = List.Buffer(
+    Table.Column(Table.SelectRows(dCliente, each [Segmento] = "VIP"), "ClienteId")
+),
 filtroVip = Table.SelectRows(vendas, each List.Contains(__listaClientesVip, [ClienteId]))
 ```
 
 Sem Buffer, `List.Contains` rodaria `Table.Column` pra cada linha → desastroso. Com Buffer, a lista é materializada 1x e reutilizada.
+
+### Referência não é cache
+
+Cada query que referencia outra dispara uma avaliação nova da referenciada. `stgVendasTratado` referenciada por `fVendas` e por `fMetas` roda **duas vezes** no refresh — o Power Query não guarda o resultado da primeira para entregar à segunda.
+
+O que isso significa para o padrão Fonte → Staging → Modelo (`organizacao.md` §4):
+
+- **Com folding até o fim:** custo baixo, o servidor resolve cada avaliação e a separação em camadas sai de graça.
+- **Sem folding (Excel, CSV, API, pasta de arquivos):** o custo se multiplica pelo número de consumidores. Camada intermediária cara com 3 dependentes = 3 execuções completas.
+- `Table.Buffer` na intermediária **não** resolve — o buffer vale dentro de cada avaliação, não entre elas.
+
+Quando a intermediária sem folding fica cara demais, as saídas reais são achatar as camadas (uma query só), materializar antes do Power BI (view, tabela no DWH, dataflow) ou pré-agregar na fonte.
 
 ---
 
@@ -341,7 +370,7 @@ Sem Buffer, `List.Contains` rodaria `Table.Column` pra cada linha → desastroso
 **Regras:**
 
 1. **Filtre as tabelas ANTES do merge** — reduza as duas pontas
-2. **Use Inner Join quando possível** — Left Outer traz nulls desnecessários
+2. **Left Outer é o default seguro na fato; Inner só com chave garantida** — Inner Join descarta em silêncio as linhas de fato cuja chave não existe na dimensão, e o total cai sem ninguém perceber. Se a FK é confiável, Inner é mais barato; se não é, use Left Outer e trate os órfãos (membro desconhecido) em vez de perdê-los
 3. **Mantenha folding nas DUAS tabelas sendo merged** — se uma quebrou, o SQL não consegue mais traduzir
 4. **Para merges múltiplos com a mesma tabela, Buffer a tabela direita** — veja seção anterior
 
@@ -368,15 +397,15 @@ Append concatena linhas (`Table.Combine({t1, t2, t3})`). Costuma folding bem em 
 
 **Como validar:**
 ```m
-// Conta linhas antes
 __linhasAntes = Table.RowCount(vendas),
 mergeProd = Table.NestedJoin(vendas, {"produto_id"}, dProduto, {"ProdutoId"}, "prod", JoinKind.LeftOuter),
-expand = Table.ExpandTableColumn(mergeProd, "prod", {"NomeProduto"}),
-// Conta linhas depois
-__linhasDepois = Table.RowCount(expand)
+expandido = Table.ExpandTableColumn(mergeProd, "prod", {"NomeProduto"}),
+validado = if Table.RowCount(expandido) > __linhasAntes
+           then error "Merge com dProduto duplicou linhas — há chave repetida na dimensão"
+           else expandido
 ```
 
-Se `__linhasDepois > __linhasAntes`, há duplicação no merge. Investigue dProduto.
+A comparação precisa desembocar em um step usado no `in`, como `validado`: steps de contagem que ninguém consome são simplesmente descartados pelo engine e a validação não roda. Versão comentada, com mensagem detalhada e o critério de manter ou não em produção: `qualidade-e-seguranca.md` §7.
 
 ---
 
@@ -413,25 +442,39 @@ Isso é O(n²) — tempo explode com o volume. Evite.
 
 **Alternativa:** agregação via `Table.Group` ou cálculo DAX (RUNNINGSUM) no modelo em vez de no Power Query.
 
-### 🟡 Múltiplos `Table.AddColumn` em sequência
+### 🟡 `Table.AddColumn` sem tipo e cálculo caro repetido
+
+Encadear vários `Table.AddColumn` simples não é problema em si — cada step é lazy e o custo está no que a expressão faz, não na quantidade de steps. Os dois problemas reais são outros:
+
+**1. Coluna sem tipo declarado.** Sem o 4º argumento, a coluna nasce `Any`: o engine infere linha a linha, o folding não sobrevive e a coluna chega ao modelo sem tipo definido.
 
 ```m
-// ❌ Menos eficiente
-c1 = Table.AddColumn(source, "A", each [x] * 2),
-c2 = Table.AddColumn(c1, "B", each [x] + [y]),
-c3 = Table.AddColumn(c2, "C", each [A] + [B])
+// ❌ vira Any
+Table.AddColumn(source, "Margem", each [valor] - [custo])
+
+// ✅ tipada
+Table.AddColumn(source, "Margem", each [valor] - [custo], type number)
 ```
 
-O engine cria 3 steps intermediários. Melhor combinar quando possível:
+**2. Mesmo cálculo caro repetido em colunas diferentes.** Aqui `fxCotacao` roda duas vezes por linha:
 
 ```m
-// ✅ Mais eficiente
-adicionaTodas = Table.AddColumn(source, "A", each [x] * 2, type number),
-adicionaB = Table.AddColumn(adicionaTodas, "B", each [x] + [y], type number),
-adicionaC = Table.AddColumn(adicionaB, "C", each [A] + [B], type number)
+// ❌ duas chamadas por linha
+comReais = Table.AddColumn(source, "ValorBRL", each [valor] * fxCotacao([data]), type number),
+comTaxa  = Table.AddColumn(comReais, "TaxaUsada", each fxCotacao([data]), type number)
 ```
 
-(No fim é similar; a diferença real é quando a lógica pode ser fundida num único `Table.TransformColumns` ou `Table.SelectColumns` com cálculo inline.)
+Calcule uma vez, devolva um record e expanda:
+
+```m
+// ✅ uma chamada por linha
+comCalculo = Table.AddColumn(source, "calc", each
+    let __taxa = fxCotacao([data])
+    in  [ValorBRL = [valor] * __taxa, TaxaUsada = __taxa]
+),
+expandido = Table.ExpandRecordColumn(comCalculo, "calc",
+    {"ValorBRL", "TaxaUsada"}, {"ValorBRL", "TaxaUsada"})
+```
 
 ### 🟡 `Pivot`/`Unpivot` com colunas dinâmicas
 
@@ -456,5 +499,6 @@ Ao auditar uma query por performance, cheque:
 - [ ] Merges com ambas tabelas filtradas antes
 - [ ] Funções customizadas em `Table.AddColumn` justificadas (ou movidas para SQL)
 - [ ] `Pivot` dinâmico avaliado (considerar migrar pro DWH)
+- [ ] Camada intermediária sem folding não é referenciada por vários consumidores (cada referência re-executa a query inteira)
 
-Se os 9 itens acima estão OK, você está no top 10% de performance em Power Query.
+Se os 10 itens acima estão OK, você está no top 10% de performance em Power Query.
