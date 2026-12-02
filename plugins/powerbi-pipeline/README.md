@@ -18,11 +18,11 @@ Pipeline de desenvolvimento Power BI PBIP/PBIR em 8 fases, com gate de aprovaç�
 |---|---|---|
 | 1 · Requisitos | `analista-requisitos` | `requirements-discovery` |
 | 2 · Power Query | `power-query-reviewer` | `power-query-m` |
-| 3 · Modelagem | `data-modeler` | `dimensional-modeling`, `tmdl` |
-| 4 · DAX | `dax-specialist` | `dax`, `svg-dax`, `html-dax` |
+| 3 · Modelagem | `data-modeler` | `dimensional-modeling`, `tmdl`, `auditoria-bpa` (autoverificação) |
+| 4 · DAX | `dax-specialist` | `dax`, `svg-dax`, `html-dax`, `auditoria-bpa` (autoverificação) |
 | 5 · Mockup (HTML/SVG) | `html-mockup-designer` | `html-mockup`, `dataviz-powerbi` |
 | 6 · Relatório | `pbir-report-builder` | `pbir`, `dataviz-powerbi` |
-| 7 · QA | `bi-qa-validator` | `qa-validation`, `desktop-bridge` |
+| 7 · QA | `bi-qa-validator` | `qa-validation`, `desktop-bridge`, `auditoria-bpa` |
 | 8 · Documentação | `documentador-bi` | `bi-documentation` |
 
 Transversais: `orquestrador-bi` (coordenação), `client-presentation`, `gate-protocol`, `process-orchestration`, `fase-avulsa`, `pbip-repository-governance`.

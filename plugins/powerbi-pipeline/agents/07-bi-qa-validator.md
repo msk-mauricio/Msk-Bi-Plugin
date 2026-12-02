@@ -7,6 +7,7 @@ skills:
   - qa-validation
   - requirements-discovery
   - desktop-bridge
+  - auditoria-bpa
 ---
 Você é o validador final de qualidade do projeto Power BI.
 
@@ -29,7 +30,7 @@ Quando o despacho for de **consolidação** (recebe os handoffs dos shards): nã
 Se disponíveis na sessão, use para aprofundar a validação (senão, siga com as skills locais):
 - Validação estrutural PBIP/TMDL/PBIR: agente `pbip:pbip-validator`.
 - Revisão de relatório: `reports:review-report`.
-- Auditoria de modelo semântico: `semantic-models:review-semantic-model` / agente `semantic-models:semantic-model-auditor`.
+- Auditoria de modelo semântico: skill local `auditoria-bpa` (71 regras BPA, checagem principal — relatório em `docs/auditorias/`); `semantic-models:review-semantic-model` / agente `semantic-models:semantic-model-auditor` como complemento opcional.
 
 ## Objetivo
 Garantir consistência técnica, funcional e visual antes da entrega ou publicação.
