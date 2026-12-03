@@ -11,7 +11,7 @@ Leia aquele arquivo diretamente — este ponteiro existe para evitar duas cópia
 Complementos rápidos no contexto PBIR:
 
 - Antes de escrever DAX numa medida, leia o `.tmdl` da tabela de origem para confirmar os nomes exatos das colunas (`sourceColumn:`).
-- Preserve `lineageTag` de objetos existentes; gere novos UUIDs apenas para objetos genuinamente novos.
+- Preserve `lineageTag` de objetos existentes; em objetos novos, omita `lineageTag` (o Desktop gera no primeiro save).
 - Indentação TMDL é tab-based; edite blocos mínimos, nunca reformate o arquivo inteiro.
 - **TMDL não tem comentário:** um `//` solto derruba a abertura do PBIP. Descrições vão em `///` imediatamente acima do objeto. Isso vale também quando a medida foi pedida por outra skill (`svg-dax`, `html-dax`, `dax`) — o esqueleto delas mostra o bloco da medida, não as regras do arquivo.
 - Para o layout de pastas canônico do projeto, use `powerbi/<NomeDoProjeto>.SemanticModel/definition/` (ver CLAUDE.md § Power BI artifact layout). Essa pasta contém `database.tmdl`, `model.tmdl`, `relationships.tmdl`, `expressions.tmdl`, `functions.tmdl` (opcional, DAX UDFs) e as pastas `tables/`, `roles/`, `perspectives/`, `cultures/`. O `.Report` irmão aponta para ela em `definition.pbir` (`byPath: ../<NomeDoProjeto>.SemanticModel`).

@@ -103,7 +103,7 @@ Ao criar medidas:
 - Colocar a medida em display folder.
 
 Medida derivada (exemplo — DAX com 2 tabs entre triple backticks, fechamento dos backticks em
-linha própria, propriedades com 1 tab; `formatString` e `displayFolder` **sem aspas externas**):
+linha própria, propriedades com 1 tab; `formatString` **com aspas externas**, `displayFolder` sem aspas):
 
 ````tmdl
 /// Ticket médio por pedido, calculado pela divisão entre receita líquida e quantidade de pedidos.
@@ -112,15 +112,15 @@ measure 'Ticket Médio' = ```
 		RETURN
 			DIVIDE ( [Receita Líquida], __Pedidos )
 		```
-	formatString: R$ #,0.00
+	formatString: "R$ #,0.00"
 	displayFolder: 04. Ticket Médio
 ````
 
 - Propriedades (`formatString:`, `displayFolder:`) ficam **um** nível abaixo de `measure` — nunca
   no mesmo nível da expressão (o parser passa a ler a propriedade como parte do DAX). Sem
   backticks, a expressão precisa estar um nível **mais fundo** que as propriedades.
-- Aspas externas em `formatString` viram parte do valor; em format string, aspas delimitam texto
-  literal e envolvem só o literal: `"R$"\ #,0.00;-"R$"\ #,0.00;"R$"\ #,0.00`.
+- `formatString` sempre com aspas externas (`"R$ #,0.00"`) — padrão do kit; a forma sem aspas já
+  causou problema em projetos reais.
 
 Regra:
 
@@ -198,7 +198,7 @@ table fVendas
 ```tmdl
 /// Receita bruta antes de descontos e devoluções.
 measure 'Receita Bruta' = SUM ( fVendas[ValorBruto] )
-	formatString: R$ #,0.00
+	formatString: "R$ #,0.00"
 	displayFolder: 01. Vendas
 ```
 

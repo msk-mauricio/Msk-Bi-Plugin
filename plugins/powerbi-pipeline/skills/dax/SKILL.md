@@ -22,21 +22,21 @@ Ferramentas alternativas (quando `power-bi-dax` não estiver disponível):
 2. **`DIVIDE()` em toda divisão** — nunca `/` direto; evita erro de divisão por zero. **Exceção (performance):** dentro de iteradores (`SUMX`/`AVERAGEX`), `DIVIDE` gera `CallbackDataID` (cai para o formula engine linha a linha); ali use `/` quando o denominador for garantidamente ≠ 0 ou as linhas já estiverem filtradas — e documente a garantia (ver `references/performance-dax.md` DAX018).
 3. **Variáveis (`VAR`) para legibilidade e performance** — armazene expressões repetidas ou caras em variáveis com nomes descritivos, sempre com prefixo `__` (D-18): `__PascalCase` para escalares (`VAR __ValorAnterior`), `__camelCase` para tabelas/listas (`VAR __windowTresMeses`). (A Microsoft usa `_` simples; o `__` evita colisão com nomes de colunas e medidas.)
 4. **Nome orientado ao negócio** — sem prefixos técnicos (`med_`, `calc_`); ver `AGENTS.md` § Convenções.
-5. **Sempre com `formatString`** — moeda `R$ #,0.00`, percentual `0.0%`, inteiro `#,0`. **Sem aspas externas** no TMDL: em format string, aspas delimitam literal (`"R$ #,0.00"` inteiro viraria texto fixo); quando houver literal, as aspas envolvem só ele (`"R$"\ #,0.00`).
+5. **Sempre com `formatString`** — moeda `"R$ #,0.00"`, percentual `"0.0%"`, inteiro `"#,0"`. **Com aspas externas** (padrão do kit). Projetos reais já tiveram problema com a forma sem aspas — não remover as aspas de format strings existentes.
 6. **Sempre em display folder** — pastas numeradas: `01. Vendas`, `02. Quantidade`, `03. Margem`, `04. Ticket Médio`, `05. Metas`, `06. Tempo`, `07. Rankings`, `99. Técnicas` (lista completa na skill `tmdl`, `references/boas-praticas-modelo.md` § 1.4).
 7. **Descrição (`///`) em toda medida relevante** — na linha anterior à medida; a fórmula de negócio em uma frase.
 8. **Rastreabilidade** — nenhuma medida sem requisito aprovado, pergunta de negócio e linha na matriz de rastreabilidade.
 
 ## Sintaxe TMDL de medida (formato do kit)
 
-TMDL usa TAB. A expressão vai entre triple backticks (abertura na linha do `=`, fechamento em linha própria, DAX dois níveis abaixo de `measure`); as propriedades ficam **um** nível abaixo — nunca no mesmo nível da expressão. TMDL não tem comentários de linha nem de bloco: só `///` (descrição) antes do objeto. Preserve os `lineageTag` existentes.
+TMDL usa TAB. A expressão vai entre triple backticks (abertura na linha do `=`, fechamento em linha própria, DAX dois níveis abaixo de `measure`); as propriedades ficam **um** nível abaixo — nunca no mesmo nível da expressão. TMDL não tem comentários de linha nem de bloco: só `///` (descrição) antes do objeto. Preserve os `lineageTag` existentes e **omita** `lineageTag` em objetos novos (o Desktop gera no primeiro save).
 
 ````tmdl
 /// Receita líquida total considerando devoluções e descontos comerciais.
 measure 'Receita Líquida' = ```
 		SUM ( fVendas[ValorLiquido] )
 		```
-	formatString: R$ #,0.00
+	formatString: "R$ #,0.00"
 	displayFolder: 01. Vendas
 ````
 
@@ -50,7 +50,7 @@ measure 'Ticket Médio' = ```
 		RETURN
 			DIVIDE ( __Receita, __Pedidos )
 		```
-	formatString: R$ #,0.00
+	formatString: "R$ #,0.00"
 	displayFolder: 04. Ticket Médio
 ````
 
@@ -64,16 +64,14 @@ Criar **uma vez só**, na primeira medida do projeto (não recriar por fase/tabe
 
 ```tmdl
 table Medidas
-	lineageTag: <gerar-guid>
 
 	measure 'Receita Líquida' =
 			SUM ( fVendas[ValorLiquido] )
-		formatString: R$ #,0.00
+		formatString: "R$ #,0.00"
 		displayFolder: 01. Vendas
 
 	column Medidas
 		isHidden
-		lineageTag: <gerar-guid>
 		summarizeBy: sum
 		isNameInferred
 		sourceColumn: [Medidas]
@@ -154,7 +152,7 @@ Uso: `VariacaoAnual ( [Receita Líquida], dCalendario[Data] )`. Para testar ante
 - [ ] Deriva de requisito aprovado (KPI 🟢/🟡 na matriz de viabilidade)?
 - [ ] Reaproveita medidas base (sem lógica duplicada)?
 - [ ] Usa `DIVIDE` (fora de iteradores) e variáveis `__` onde cabe?
-- [ ] `formatString` e `displayFolder` definidos, sem aspas externas?
+- [ ] `formatString` (com aspas externas) e `displayFolder` definidos?
 - [ ] Descrição `///` presente (se medida relevante)?
 - [ ] Colunas referenciadas existem no TMDL (conferido, não assumido)?
 - [ ] Executada sem erro e com valor plausível (`EVALUATE { [Medida] }` via `power-bi-dax`/`--file`, MCP ou `desktop-bridge`; `EVALUATE INFO.MEASURES()` sem `ErrorMessage`)?

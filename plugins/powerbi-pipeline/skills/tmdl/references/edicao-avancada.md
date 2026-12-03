@@ -167,7 +167,7 @@ Regra de segurança:
 - Para alterações pequenas, preferir modificar o arquivo específico no projeto PBIP em vez de gerar script amplo.
 
 Exemplo mínimo — `createOrReplace` envolvendo um objeto `table` completo (indentação por tab;
-`lineageTag` conforme a convenção do kit — preservar os existentes):
+`lineageTag` omitido em objeto novo — preservar os existentes):
 
 ```tmdl
 createOrReplace
@@ -175,7 +175,7 @@ createOrReplace
 	table Medidas
 
 		measure 'Receita Líquida' = SUM ( fVendas[ValorLiquido] )
-			formatString: R$ #,0.00
+			formatString: "R$ #,0.00"
 
 		column Medidas
 			isHidden

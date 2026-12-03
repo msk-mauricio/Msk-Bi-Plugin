@@ -2327,6 +2327,8 @@ Versões de conteúdo constantes (não confundir com `$schema`): `version.json` 
 
 A referência completa de TMDL (sintaxe, regras de segurança, boas práticas) está em `references/tmdl.md`, que aponta para a skill `tmdl`. Aqui fica só o essencial para ler um modelo ao escrever um relatório.
 
+> Os `lineageTag` nos exemplos abaixo ilustram arquivos **já salvos pelo Desktop**. Ao criar objeto novo, omita `lineageTag` (o Desktop gera no primeiro save); preserve os existentes.
+
 ### 17.1 database.tmdl
 
 ```tmdl
@@ -2421,12 +2423,12 @@ table Medidas
 	lineageTag: 99999999-8888-7777-6666-555555555555
 
 	measure 'Total Vendas' = SUM(fVendas[Valor])
-		formatString: #,0.00
+		formatString: "#,0.00"
 		displayFolder: Vendas
 		lineageTag: aaaa1111-bbbb-2222-cccc-3333dddd4444
 
 	measure 'Margem %' = DIVIDE([Total Vendas] - [Total Custo], [Total Vendas], 0)
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: "0.00%;-0.00%;0.00%"
 		displayFolder: Rentabilidade
 		lineageTag: eeee5555-ffff-6666-0000-111122223333
 

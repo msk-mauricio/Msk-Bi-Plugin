@@ -104,8 +104,8 @@ linhas < 32.766 + remontagem com `CONCATENATEX`.
 			VAR __Css =
 			    "<style>" &
 			    ".kpiGrid { display: flex; gap: 16px; flex-wrap: wrap; font-family: 'Segoe UI', sans-serif; } " &
-			    ".kpiCard { flex: 1 1 200px; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); } " &
-			    ".kpiCard:hover { transform: translateY(-4px); transition: transform 0.2s; } " &
+			    ".kpiCard { flex: 1 1 200px; border-radius: 8px; padding: 16px; border: 1px solid #E0E4E2; } " &
+			    ".kpiCard:hover { transform: translateY(-2px); transition: transform 0.2s; } " &
 			    ".kpiTitulo { font-size: 12px; color: " & [Cor Texto Suave] & "; } " &
 			    ".kpiValor { font-size: 24px; font-weight: 600; }" &
 			    "</style>"
@@ -130,7 +130,6 @@ linhas < 32.766 + remontagem com `CONCATENATEX`.
 			```
 		formatString: "General"
 		displayFolder: 92. Páginas HTML
-		lineageTag: <GUID-novo>
 ````
 
 Convenções fixas (não improvisar): **primeira regra do `<style>` é

@@ -22,7 +22,7 @@ Leia aquele arquivo antes de criar qualquer página ou visual PBIR (a skill `pbi
 2. **Elimine clutter:** sem títulos de eixo, sem subtítulo, sem 3D/gradientes/sombras decorativas, sem marcadores de linha (exceto ponto de destaque), sem borda que não informa.
 3. **Cor estratégica:** projete em cinza primeiro; UMA cor forte apenas no elemento que conta a história. Máximo 3 cores por gráfico. Evite vermelho+verde juntos (daltonismo) — use laranja no lugar do vermelho.
 4. **Título narrativo:** comunique o insight ("Receita cresceu 12%"), não só o tema ("Receita Mensal").
-5. **Tipo certo de gráfico:** barras horizontais para ranking/categorias longas; linha para tempo; card para valor único; evite pie/donut/gauge.
+5. **Tipo certo de gráfico:** barras horizontais para ranking/categorias longas; linha para tempo; card para valor único; evite pie/gauge. Donut só com ≤ 5 fatias e % rotulado (parte do todo com poucas categorias); acima disso, barra 100% empilhada.
 6. **Hierarquia visual (leitura em Z):** KPI mais importante no canto superior esquerdo; cards = resumo em 3 segundos; gráficos superiores = análise principal; inferiores = detalhamento.
 7. **Um atributo pré-atentivo de destaque por gráfico** — se tudo está destacado, nada está.
 8. **Sort explícito sempre** — Ascending para temporal, Descending para ranking.

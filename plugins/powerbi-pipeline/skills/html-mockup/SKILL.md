@@ -9,7 +9,7 @@ description: Traduz PRD + matriz de KPIs aprovados em mockup de dashboard em HTM
 Após o Gate 4a (matriz de viabilidade aprovada). O despacho pode ser antecipado em background, em paralelo à criação de medidas do 4b; o Gate 5 só abre depois do 4b. Sempre antes da construção do relatório PBIR (Fase 6).
 
 ## Princípio: mapa primeiro, desenho depois (D-16)
-O mockup é um **preview fiel** do relatório que a Fase 6 vai construir: mesmo canvas, mesmo grid e apenas visuais nativos do Power BI. A **resolução vem no handoff de despacho**: 1280×720 → grid §4 do design system; 1920×1080 → grid §4B. Antes de desenhar qualquer página, monte `docs/mockups/mapa-construcao.md` com a resolução e o tema no cabeçalho. O HTML é a renderização do mapa, não uma criação livre.
+O mockup é um **preview fiel** do relatório que a Fase 6 vai construir: mesmo canvas, mesmo grid e apenas visuais nativos do Power BI. A **resolução vem no handoff de despacho**: 1920×1080 (padrão do kit) → grid §4B do design system; 1280×720 (legado) → grid §4. Antes de desenhar qualquer página, monte `docs/mockups/mapa-construcao.md` com a resolução e o tema no cabeçalho. O HTML é a renderização do mapa, não uma criação livre.
 
 ## Metodologia de design (agnóstica ao renderizador)
 
@@ -44,7 +44,7 @@ Sinal ambíguo → Analítico. **Duas páginas do mesmo arquétipo não repetem 
 - `index.html` é sempre o ponto de entrada e o **entregável canônico** do Gate 5.
 
 ### Fidelidade ao canvas PBIR
-- Cada página é um contêiner com o tamanho **exato** da resolução em px (`width:1280px;height:720px` ou `1920px × 1080px`), `position:relative; overflow:hidden`, com o fundo da página do tema.
+- Cada página é um contêiner com o tamanho **exato** da resolução em px (`width:1920px;height:1080px` por padrão, ou `1280px × 720px`), `position:relative; overflow:hidden`, com o fundo da página do tema.
 - Cada visual é um elemento `position:absolute` com `left/top/width/height` **idênticos** aos x/y/w/h da linha correspondente no mapa. Anote os valores em atributos de dados, para a conferência ser mecânica:
   ```html
   <div class="visual" data-id="P1-03" data-tipo="lineChart"
@@ -52,7 +52,7 @@ Sinal ambíguo → Analítico. **Duas páginas do mesmo arquétipo não repetem 
        style="left:30px;top:178px;width:600px;height:240px">…</div>
   ```
 - Botão **"Mostrar grid"**: sobrepõe o grid do design system e exibe em cada visual uma etiqueta `P1-03 · lineChart · 30,178,600,240`. Desligado por padrão.
-- Só tipos de visual do **Bloco A** do catálogo (`references/catalogo-visuais-pbi.md`), cada um desenhado como o Power BI o renderiza (container com título, padding, cantos e sombra do tema; cartão com rótulo e valor; slicer dropdown com rótulo de negócio; tabela com cabeçalho do tema). Nada que o PBIR não consiga construir.
+- Só tipos de visual do **Bloco A** do catálogo (`references/catalogo-visuais-pbi.md`), cada um desenhado como o Power BI o renderiza (container com título, padding e cantos do tema, **sem sombra** (padrão do kit); cartão com rótulo e valor; slicer dropdown com rótulo de negócio; tabela com cabeçalho do tema). Nada que o PBIR não consiga construir.
 - **Tema/paleta do cliente:** tokens do handoff (theme.json ou identidade visual) viram variáveis CSS em `:root` (`--cor-primaria`, `--cor-texto`, `--fundo-pagina`, `--serie-1…n`). Sem tema definido, use a paleta do design system da skill `pbir` e registre isso no cabeçalho do mapa.
 - Fonte: `"Segoe UI", system-ui, sans-serif` (a fonte real do Power BI), com os tamanhos da tabela de tipografia do design system para a resolução escolhida.
 
@@ -80,7 +80,7 @@ Abaixo de cada página (fora do canvas), um bloco curto: pergunta de negócio ce
 ## Entrada
 - `docs/levantamento-requisitos/requisitos-aprovados.md`
 - `docs/dax/matriz-viabilidade.md` (apenas KPIs 🟢/🟡)
-- Handoff de despacho com **resolução** (1280×720 ou 1920×1080) e **tema/paleta**
+- Handoff de despacho com **resolução** (1920×1080 padrão, ou 1280×720) e **tema/paleta**
 - (opcional) `docs/apresentacoes-cliente/*.md`, para a narrativa
 - (opcional) `docs/padroes-design/`: design system do cliente; quando existir, seus tokens substituem a paleta e a tipografia de exemplo
 
@@ -92,7 +92,7 @@ Abaixo de cada página (fora do canvas), um bloco curto: pergunta de negócio ce
 5. **Montar `docs/mockups/mapa-construcao.md`** (template no Bloco D do catálogo): cabeçalho com tema, tom e resolução; por página, título-insight, arquétipo · variante, % de células vazias; por visual, tipo nativo, pergunta, medidas, campos, x/y/w/h, sort, cor e interação. Visuais pela tabela de decisão (Bloco B), posições pela tabela "Posições exatas" do design system. Desvio de posição exige nota de justificativa no mapa.
 6. **Renderizar `docs/mockups/index.html`** (Modo A ou B), com as posições idênticas às do mapa e os gráficos em SVG inline.
 7. Conferir o HTML contra o mapa, linha a linha: cada `data-id` do HTML tem linha no mapa e vice-versa, com o mesmo x/y/w/h.
-8. **Screenshots (opcional):** se houver navegador headless disponível, capture uma imagem por página em `docs/mockups/screenshots/pagina-NN.png`, no tamanho exato da resolução. Por exemplo, com Edge ou Chrome: `msedge --headless=new --window-size=1280,720 --screenshot=<png> "file:///<caminho>/index.html#p1"`, ou Playwright se estiver instalado. Sem navegador, pule este passo e registre no handoff; não bloqueia o gate.
+8. **Screenshots (opcional):** se houver navegador headless disponível, capture uma imagem por página em `docs/mockups/screenshots/pagina-NN.png`, no tamanho exato da resolução. Por exemplo, com Edge ou Chrome: `msedge --headless=new --window-size=1920,1080 --screenshot=<png> "file:///<caminho>/index.html#p1"`, ou Playwright se estiver instalado. Sem navegador, pule este passo e registre no handoff; não bloqueia o gate.
 9. Aplicar squint test e sibling test sobre os screenshots (ou sobre o HTML em 50 %).
 10. Gravar `docs/mockups/mockup.md`: paleta, tokens e tom propostos, tabela `Página | Arquétipo · variante | KPIs | Screenshot`, e indicação de quais dados são fictícios e quais são reais.
 

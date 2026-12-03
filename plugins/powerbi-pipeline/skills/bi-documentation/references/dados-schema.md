@@ -71,8 +71,8 @@ Regras gerais:
 
   "relacionamentos": {
     "intro": "O modelo possui 6 relacionamentos…",
-    "cabecalhos": ["Origem (N)", "Destino (1)", "Tipo", "Filtragem"],
-    "linhas": [["fVendas[DataVenda]", "dCalendario[Data]", "Muitos-para-Um", "Única"]],
+    "cabecalhos": ["Origem (N)", "Destino (1)", "Cardinalidade", "Filtragem", "Ativo"],
+    "linhas": [["fVendas[DataVenda]", "dCalendario[Data]", "Muitos-para-Um", "Única", "Sim"]],
     "observacoes": ["Parágrafo 1.", "Parágrafo 2."]   // string ou array → subseção N.1
   },
 

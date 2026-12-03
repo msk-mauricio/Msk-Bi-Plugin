@@ -34,9 +34,9 @@ Estrutura HTML gerada pela medida (esqueleto DAX completo no SKILL.md):
 ```html
 <style>
   .kpiGrid { display: flex; gap: 16px; flex-wrap: wrap; font-family: 'Segoe UI', sans-serif; }
-  .kpiCard { flex: 1 1 200px; border-radius: 12px; padding: 16px;
-             box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-  .kpiCard:hover { transform: translateY(-4px); transition: transform 0.2s; }
+  .kpiCard { flex: 1 1 200px; border-radius: 8px; padding: 16px;
+             border: 1px solid #E0E4E2; }   /* padrão do kit: plano, sem sombra */
+  .kpiCard:hover { transform: translateY(-2px); transition: transform 0.2s; }
 </style>
 <div class='kpiGrid'>
   <div class='kpiCard' style='background: {{CorFundoCard}}'>
@@ -105,7 +105,7 @@ ativo — padrão útil para dar feedback de slicers sem tooltip.
                transition: transform 0.5s; transform-style: preserve-3d; }
   .flip:hover .flipInner { transform: rotateY(180deg); }
   .flipFace { position: absolute; inset: 0; backface-visibility: hidden;
-              border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+              border-radius: 8px; display: flex; align-items: center; justify-content: center; }
   .flipVerso { transform: rotateY(180deg); background: {{CorDestaqueSuave}}; }
 </style>
 <div class='flip'><div class='flipInner'>

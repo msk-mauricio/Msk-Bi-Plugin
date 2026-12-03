@@ -500,7 +500,7 @@ These are the column width patterns used across the document. Adapt proportional
 
 **Larguras adicionais usadas pelo gerador** (seções sem largura definida acima):
 - Colunas de tabela, variante com coluna de ordenação: 2600 / 1200 / 1500 / 4540
-- Relacionamentos (4 col: Origem (N), Destino (1), Tipo, Filtragem): 3000 / 3000 / 2000 / 1840
+- Relacionamentos (5 col: Origem (N), Destino (1), Cardinalidade, Filtragem, Ativo): 2600 / 2600 / 1700 / 1500 / 1440
 - Padrões DAX (3 col): 2400 / 3200 / 4240
 - Convenções de Nomenclatura (3 col): 2200 / 3800 / 3840
 

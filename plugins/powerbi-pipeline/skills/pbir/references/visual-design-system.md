@@ -6,6 +6,8 @@ use os templates e configurações abaixo como base.
 
 > **Projeto de referência:** os valores exatos deste arquivo foram extraídos do relatório ValeVerdeBI
 > (5 páginas: 4 em 1280×720 + 1 exemplo em 1920×1080), que é o padrão visual aprovado do kit.
+> **Padrão de resolução do kit: 1920×1080** (§4B). 1280×720 (§4) segue suportado para projetos legados ou quando o cliente pedir.
+> **Sombra: desligada** em todos os visuais (padrão do kit) — a separação vem do fundo branco + borda `#E0E4E2`.
 
 > **Paleta e posições** são a identidade visual do kit. Se o cliente tiver design system próprio
 > (tokens, tipografia, tema), ele substitui a §1, a §2 e o §10 — a mecânica PBIR (§5–§9, §12) não muda.
@@ -13,8 +15,8 @@ use os templates e configurações abaixo como base.
 
 ## Sumário
 
-0. Perguntas obrigatórias · 1. Paleta · 2. Tipografia · 3. Página · 4. Grid 1280×720 (padrão) ·
-4B. Grid 1920×1080 · 4C. Grid de 12 colunas × 8 px · 4D. Chassi de barra lateral de navegação ·
+0. Perguntas obrigatórias · 1. Paleta · 2. Tipografia · 3. Página · 4. Grid 1280×720 (legado) ·
+4B. Grid 1920×1080 (padrão) · 4C. Grid de 12 colunas × 8 px · 4D. Chassi de barra lateral de navegação ·
 4E. Botão de navegação · 5. Header bar · 6. TextBox · 7. Slicer · 8. Card · 9. Gráficos ·
 9.9 Tabela e matriz · 10. Tema · 11. Storytelling · 12. SWD em JSON · 13. Interatividade ·
 14. Acessibilidade · 15. Checklist de criação de página
@@ -30,8 +32,9 @@ Antes de gerar qualquer página ou conjunto de visuais, **sempre pergunte ao usu
    - Como verificar: `definition/report.json` → `themeCollection.customTheme`, e o arquivo JSON correspondente em `StaticResources/RegisteredResources/`.
    - **Não tem tema** → use a paleta da §1 e ofereça criar o tema (§10).
 2. **"Página em 1280×720 ou 1920×1080?"**
-   - **1280×720** → grid da §4 (padrão).
-   - **1920×1080** → grid da §4B (posições e fontes maiores — não basta escalar ×1.5 cegamente; use os valores da tabela). Alternativa suportada; para o chassi de barra lateral use a §4D.
+   - **1920×1080** → grid da §4B (**padrão do kit** — posições e fontes próprias; não basta escalar ×1.5 cegamente; use os valores da tabela). Para o chassi de barra lateral use a §4D.
+   - **1280×720** → grid da §4 (legado / quando o cliente pedir).
+   - Sem resposta (ou handoff sem resolução) → **1920×1080**.
    - Misturar tamanhos de página no mesmo relatório é anti-padrão.
 
 Não pule essas duas perguntas nem assuma resposta — elas mudam posições, fontes e cores de todos os templates abaixo.
@@ -67,7 +70,7 @@ destacado. Página única, drillthrough, tooltip ou consumo majoritariamente no 
 | TEXT_DARK | `#1A1A1A` | 17,4:1 | Texto principal |
 | TEXT_GRAY | `#757575` | 4,6:1 | Texto secundário, labels, eixos (limite do AA — não clareie) |
 | BORDER_COL | `#E0E4E2` | — | Bordas de visuais |
-| SHADOW_COL | `#B0BEC5` | — | Cor da sombra |
+| SHADOW_COL | `#B0BEC5` | — | Cor da sombra — **não usada por padrão** (sombra desligada); só se o cliente pedir |
 | GRIDLINE | `#EEEEEE` | — | Linhas de grade dos gráficos |
 
 Cores **semânticas** (bom / alerta / ruim) para texto: `#2E7D32` / `#B45309` / `#B42318`. Nunca use verde ou
@@ -76,11 +79,10 @@ Rótulos de dados são sempre neutros (`#757575`), nunca na cor de destaque.
 
 ### Ordem de cores para séries de dados (dataColors)
 ```json
-["#2E7D32", "#F57C00", "#558B2F", "#81C784", "#1A3C34", "#A5D6A7", "#F57C00", "#FFB74D"]
+["#2E7D32", "#F57C00", "#558B2F", "#81C784", "#1A3C34", "#A5D6A7", "#B45309", "#FFB74D"]
 ```
 
-> Observação: o slot 6 repete `#F57C00` (slot 1). Se precisar de 7+ séries distintas, troque o slot 6 por
-> `#B45309` (AMBER_TEXT) — decisão de identidade visual, registre como D-xx antes de mudar.
+> O slot 6 é `#B45309` (AMBER_TEXT) — antes repetia `#F57C00` do slot 1.
 
 ### Estratégia de cor por medida (`color_map`)
 - **Mesma medida = mesma cor** em todo visual da página e do relatório (card, linha, barra, tabela): mantenha um mapa medida → cor por `queryRef` e aplique via `dataPoint`/`selector.metadata` (§9). O `dataColors` do tema é consumido por **índice de projeção**, então a mesma medida muda de cor entre visuais se você não fixar (`pbir-structure.md` §10.5).
@@ -122,8 +124,8 @@ Arial, Calibri, Tahoma, Verdana. Fonte fora da lista exige cadeia de fallback (`
   "name": "<PAGE_HEX_ID>",
   "displayName": "<Nome da Página>",
   "displayOption": "FitToPage",
-  "height": 720,
-  "width": 1280,
+  "height": 1080,
+  "width": 1920,
   "objects": {
     "background": [{
       "properties": {
@@ -135,13 +137,13 @@ Arial, Calibri, Tahoma, Verdana. Fonte fora da lista exige cadeia de fallback (`
 }
 ```
 
-- Para 1920×1080: `"height": 1080, "width": 1920`.
+- Padrão 1920×1080. Para 1280×720 (legado): `"height": 720, "width": 1280`.
 - `background` de página **não tem `show`**; página sem `objects.background` renderiza branca.
 - Copie o `$schema` de um `page.json` existente do mesmo relatório (a versão pode ser maior).
 
 ---
 
-## 4. Grid de Layout Padrão (1280 × 720)
+## 4. Grid de Layout 1280 × 720 (legado)
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -190,7 +192,7 @@ O padrão é 2×2, mas a quantidade de gráficos varia conforme o projeto:
 
 ---
 
-## 4B. Grid de Layout 1920 × 1080
+## 4B. Grid de Layout 1920 × 1080 (padrão do kit)
 
 Página de exemplo "1920 x 1080" do projeto de referência. **Não é uma escala ×1.5 cega** — use os valores abaixo.
 
@@ -221,7 +223,7 @@ Página de exemplo "1920 x 1080" do projeto de referência. **Não é uma escala
 | cardVisual `value` | 22L | **26D** |
 | cardVisual `label` | 9L | **14D** |
 
-Todo o resto (cores, bordas 8px, sombra, paddings de contêiner 14/16/16/16, padrões SWD) permanece idêntico ao 1280×720.
+Todo o resto (cores, bordas 8px, sombra desligada, paddings de contêiner 14/16/16/16, padrões SWD) permanece idêntico ao 1280×720.
 
 ---
 
@@ -518,16 +520,7 @@ nunca em x < 200 e y < 100 fora do header (colide com o título). Tooltips do sl
       }}]
     },
     "visualContainerObjects": {
-      "dropShadow": [{"properties":{
-        "show":{"expr":{"Literal":{"Value":"true"}}},
-        "color":{"solid":{"color":{"expr":{"Literal":{"Value":"'#B0BEC5'"}}}}},
-        "preset":{"expr":{"Literal":{"Value":"'Custom'"}}},
-        "shadowSpread":{"expr":{"Literal":{"Value":"0L"}}},
-        "shadowBlur":{"expr":{"Literal":{"Value":"8L"}}},
-        "angle":{"expr":{"Literal":{"Value":"90L"}}},
-        "shadowDistance":{"expr":{"Literal":{"Value":"3L"}}},
-        "transparency":{"expr":{"Literal":{"Value":"75L"}}}
-      }}],
+      "dropShadow": [{"properties":{"show":{"expr":{"Literal":{"Value":"false"}}}}}],
       "background": [{"properties":{"show":{"expr":{"Literal":{"Value":"true"}}},"color":{"solid":{"color":{"expr":{"Literal":{"Value":"'#FFFFFF'"}}}}}}}],
       "border": [{"properties":{
         "show":{"expr":{"Literal":{"Value":"true"}}},
@@ -785,8 +778,8 @@ Padrão usado no projeto de referência para exibir um comparativo (ex.: "Ano An
 "referenceLabelValue": [
   {
     "properties": { "valueFontColor": { "solid": { "color": { "expr": { "Conditional": { "Cases": [
-      { "Condition": { "Comparison": { "ComparisonKind": 2, "Left": { "Measure": { "Expression": { "SourceRef": { "Entity": "<TABELA_MEDIDAS>" } }, "Property": "<MEDIDA_CONDICAO>" } }, "Right": { "Literal": { "Value": "<LIMIAR>D" } } } }, "Value": { "Literal": { "Value": "'#499f79'" } } },
-      { "Condition": { "Comparison": { "ComparisonKind": 3, "Left": { "Measure": { "Expression": { "SourceRef": { "Entity": "<TABELA_MEDIDAS>" } }, "Property": "<MEDIDA_CONDICAO>" } }, "Right": { "Literal": { "Value": "<LIMIAR>D" } } } }, "Value": { "Literal": { "Value": "'#A50000'" } } }
+      { "Condition": { "Comparison": { "ComparisonKind": 2, "Left": { "Measure": { "Expression": { "SourceRef": { "Entity": "<TABELA_MEDIDAS>" } }, "Property": "<MEDIDA_CONDICAO>" } }, "Right": { "Literal": { "Value": "<LIMIAR>D" } } } }, "Value": { "Literal": { "Value": "'#2E7D32'" } } },
+      { "Condition": { "Comparison": { "ComparisonKind": 3, "Left": { "Measure": { "Expression": { "SourceRef": { "Entity": "<TABELA_MEDIDAS>" } }, "Property": "<MEDIDA_CONDICAO>" } }, "Right": { "Literal": { "Value": "<LIMIAR>D" } } } }, "Value": { "Literal": { "Value": "'#B42318'" } } }
     ] } } } } } },
     "selector": { "data": [{"dataViewWildcard":{"matchingOption":0}}], "metadata": "<TABELA_MEDIDAS>.<MEDIDA_DO_TILE>" }
   },
@@ -794,10 +787,9 @@ Padrão usado no projeto de referência para exibir um comparativo (ex.: "Ano An
 ]
 ```
 
-Cores do padrão: `#499f79` (positivo) e `#A50000` (negativo). `ComparisonKind`: 2 = `>=`, 3 = `<`. O `id: "field-<UUID>"` é um UUID novo prefixado com `field-`, repetido entre `referenceLabel` e `referenceLabelTitle`.
+Cores do padrão: `#2E7D32` (positivo) e `#B42318` (negativo) — ambas passam AA sobre branco. `ComparisonKind`: 2 = `>=`, 3 = `<`. O `id: "field-<UUID>"` é um UUID novo prefixado com `field-`, repetido entre `referenceLabel` e `referenceLabelTitle`.
 
-> **Acessibilidade:** `#499f79` tem ~3,4:1 sobre branco (abaixo do AA 4,5:1 para texto pequeno). Se o projeto
-> exigir AA, use `#2E7D32` (positivo) / `#B42318` (negativo). Como a cor não deve ser o único canal, traga o
+> **Acessibilidade:** Como a cor não deve ser o único canal, traga o
 > sinal no próprio valor via format string da medida comparativa (`+0.0%;-0.0%` → `+3,4%` / `-1,2%`).
 
 ---
@@ -910,16 +902,7 @@ fica em branco (ver `pbir-structure.md` §5.1).
 
 ```json
 "visualContainerObjects": {
-  "dropShadow": [{"properties":{
-    "show":{"expr":{"Literal":{"Value":"true"}}},
-    "color":{"solid":{"color":{"expr":{"Literal":{"Value":"'#B0BEC5'"}}}}},
-    "preset":{"expr":{"Literal":{"Value":"'Custom'"}}},
-    "shadowSpread":{"expr":{"Literal":{"Value":"0L"}}},
-    "shadowBlur":{"expr":{"Literal":{"Value":"8L"}}},
-    "angle":{"expr":{"Literal":{"Value":"90L"}}},
-    "shadowDistance":{"expr":{"Literal":{"Value":"3L"}}},
-    "transparency":{"expr":{"Literal":{"Value":"75L"}}}
-  }}],
+  "dropShadow": [{"properties":{"show":{"expr":{"Literal":{"Value":"false"}}}}}],
   "background": [{"properties":{
     "show":{"expr":{"Literal":{"Value":"true"}}},
     "color":{"solid":{"color":{"expr":{"Literal":{"Value":"'#FFFFFF'"}}}}},
@@ -1105,7 +1088,7 @@ Salvar como `Coinest_Inspired_Green.json` em `StaticResources/RegisteredResource
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/powerbi-desktop-samples/main/Report%20Theme%20JSON%20Schema/reportThemeSchema-2.153.json",
   "name": "Coinest_Inspired_Green.json",
-  "dataColors": ["#2E7D32", "#F57C00", "#558B2F", "#81C784", "#1A3C34", "#A5D6A7", "#F57C00", "#FFB74D"],
+  "dataColors": ["#2E7D32", "#F57C00", "#558B2F", "#81C784", "#1A3C34", "#A5D6A7", "#B45309", "#FFB74D"],
   "background": "#F4F6F5",
   "foreground": "#1A1A1A",
   "tableAccent": "#2E7D32",
@@ -1120,7 +1103,7 @@ Salvar como `Coinest_Inspired_Green.json` em `StaticResources/RegisteredResource
       "*": {
         "background": [{ "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
         "border": [{ "show": true, "color": { "solid": { "color": "#E0E4E2" } }, "radius": 8 }],
-        "dropShadow": [{ "show": true, "color": { "solid": { "color": "#B0BEC5" } }, "shadowBlur": 8, "shadowDistance": 3, "transparency": 75 }]
+        "dropShadow": [{ "show": false }]
       }
     }
   }
@@ -1434,7 +1417,7 @@ Tradução direta das regras de Data Storytelling para propriedades JSON dos vis
 ]
 ```
 
-### 12.4 Container Limpo (sem borda, sem sombra desnecessária)
+### 12.4 Container Limpo (sem borda; sombra já é desligada por padrão)
 
 Para gráficos com rótulos de dados (`labels`) onde o visual já é auto-explicativo (lembre: VCO por visual exige `padding` no mesmo bloco):
 
@@ -1505,10 +1488,10 @@ Checklist rápido antes de entregar:
 
 Ao criar uma nova página, siga esta ordem:
 
-0. **Perguntar ANTES de gerar (§0)**: tem tema? (se sim, usar as cores do tema) · página 1280×720 ou 1920×1080? (no pipeline: respostas vêm do handoff/`mapa-construcao.md`)
-0b. **Escolher o chassi**: header horizontal (§4/§4B, padrão) ou barra lateral de navegação (§4D, 1920×1080) quando o relatório tem várias páginas percorridas o tempo todo — decida antes de posicionar qualquer visual
+0. **Perguntar ANTES de gerar (§0)**: tem tema? (se sim, usar as cores do tema) · página 1920×1080 (padrão) ou 1280×720? (no pipeline: respostas vêm do handoff/`mapa-construcao.md`; sem resposta → 1920×1080)
+0b. **Escolher o chassi**: header horizontal (§4B, padrão; §4 no legado 1280) ou barra lateral de navegação (§4D, 1920×1080) quando o relatório tem várias páginas percorridas o tempo todo — decida antes de posicionar qualquer visual
 1. **Gerar hex IDs únicos** para a página e cada visual
-2. **Criar page.json** com fundo `#F4F6F5` e `displayOption: FitToPage` (720/1280 ou 1080/1920 conforme resposta)
+2. **Criar page.json** com fundo `#F4F6F5` e `displayOption: FitToPage` (1080/1920 por padrão; 720/1280 no legado)
 3. **Header bar** (shape) — z:0, verde escuro, full width
 4. **TextBox** — z:11000, título branco sobre o header
 5. **Slicers** — z:9000–10000, tipo pela cardinalidade (§7; Ano/Mês = dropdown), canto direito do header, **em 1280×720: y=3 e height máx. 57** (1920×1080: y=14, h=78; barra lateral: y=8, h=78 dentro da faixa de 96), com `syncGroup`

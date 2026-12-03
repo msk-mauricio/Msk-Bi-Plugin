@@ -30,7 +30,7 @@ Transformar requisitos aprovados + KPIs viáveis em um mockup HTML/SVG para vali
 ## Responsabilidades
 - Seguir a skill `html-mockup` (estrutura de arquivos, fidelidade ao canvas, SVG inline, autocontido).
 - Ler PRD e matriz de viabilidade; agrupar os KPIs 🟢/🟡 em 3 a 6 páginas lógicas.
-- Montar `docs/mockups/mapa-construcao.md` **antes** do desenho, seguindo o catálogo de visuais e o grid do design system; registrar no cabeçalho a **resolução** (1280×720 ou 1920×1080) e o **tema** recebidos no handoff de despacho.
+- Montar `docs/mockups/mapa-construcao.md` **antes** do desenho, seguindo o catálogo de visuais e o grid do design system; registrar no cabeçalho a **resolução** (1920×1080 padrão, ou 1280×720) e o **tema** recebidos no handoff de despacho.
 - Gerar `docs/mockups/index.html` (um arquivo com uma seção por página, ou um arquivo por página mais o `index.html`), com páginas no tamanho exato da resolução, visuais nas posições do mapa (anotadas em `data-x/y/w/h`), gráficos em SVG inline, tema do cliente e ajuste à janela.
 - Para mais de 2 gráficos, gerar o HTML por script em vez de escrever à mão.
 - Conferir HTML × mapa linha a linha antes do handoff.

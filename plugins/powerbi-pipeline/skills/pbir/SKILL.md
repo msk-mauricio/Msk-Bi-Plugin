@@ -52,7 +52,7 @@ Optional: Microsoft's plugin `powerbi-authoring@fabric-collection` (marketplace 
 1. **Read the reference file** at `references/pbir-structure.md` — it contains the complete file hierarchy, JSON schemas, and TMDL syntax for all PBIP components. Always consult it before answering structural questions or editing files.
 2. **For detailed TMDL syntax** (measures, partitions, relationships), read `references/tmdl.md` — it points to the canonical local `tmdl` skill — before editing SemanticModel files, including when the measure was requested by another skill (`svg-dax`, `html-dax`, `dax`): their TMDL skeleton shows the measure block, not the file rules. The most expensive one: **TMDL has no comments** — a stray `//` breaks opening the PBIP.
 3. **When creating visuals, pages, charts or cards**, read `references/visual-design-system.md` first — it contains the standardized design system with color palette (14 tokens), typography, grid layouts for **1280×720 (§4) and 1920×1080 (§4B)** with exact pixel positions, copy-paste-ready JSON templates for every visual type, AND the complete Data Storytelling rules (based on Cole Nussbaumer Knaflic's "Storytelling with Data"). Non-negotiable rules from that file:
-   - **ALWAYS ask the user two questions before generating visuals/pages (§0)**: (a) does the report have a theme? — if yes, use the THEME's colors (e.g. `ThemeDataColor` fills), not the fallback palette; (b) page size **1280×720 or 1920×1080**? — each has its own grid and font table. **Guided Pipeline exception:** when running as a phase subagent, these two answers arrive in the orchestrator's dispatch handoff (or the `mapa-construcao.md` header) — subagents cannot open `AskUserQuestion`; never try to ask, and if the answers are missing, return the handoff requesting the collection instead of guessing.
+   - **ALWAYS ask the user two questions before generating visuals/pages (§0)**: (a) does the report have a theme? — if yes, use the THEME's colors (e.g. `ThemeDataColor` fills), not the fallback palette; (b) page size **1920×1080 (kit default) or 1280×720 (legacy)**? — each has its own grid and font table. No answer → 1920×1080. Kit default: **drop shadow off** on every visual. **Guided Pipeline exception:** when running as a phase subagent, these two answers arrive in the orchestrator's dispatch handoff (or the `mapa-construcao.md` header) — subagents cannot open `AskUserQuestion`; never try to ask, and if the answers are missing, return the handoff requesting the collection instead of guessing.
    - **Choose the chassis before positioning any visual** (§0, §4D): horizontal header (§4/§4B, kit default) or, for multi-page reports users navigate constantly, the **sidebar navigation** chassis (1920×1080, 224 px sidebar with `actionButton` nav repeated on every page and the current item highlighted; content at x=248, usable width 1648). One chassis per report — never mixed between sibling pages. In the Guided Pipeline, follow what the mockup / `mapa-construcao.md` defined.
    - **More than 1 KPI card → ONE single `cardVisual` with all measures as tiles** (`Data.projections`, `autoGrid`), never multiple separate card visuals. Tile count varies (2–6). See §8.
    - **Slicers on 1280×720 pages: y = 3, height max 57px** (1920×1080: y=14, h=78; sidebar chassis: y=8, h=78 inside the 96 px filter band). Sync via `syncGroup`.
@@ -89,7 +89,7 @@ When creating or modifying PBIR files:
 
 - **Always include the `$schema` field** in every JSON file. This is required for Power BI Desktop to open the file correctly.
 - **Preserve existing UUIDs** (lineageTag, name fields) when editing. Changing these breaks references.
-- **Generate new UUIDs** only for genuinely new objects (new visuals, new measures, new tables).
+- **New report objects** (visuals, pages) get new IDs. **New TMDL objects** (measures, tables, columns): omit `lineageTag` — Desktop assigns it on first save; never invent a GUID.
 - **Respect the version fields — preserve, copy, never bump.** Power BI Desktop increments the versioned `$schema` suffixes with most releases (e.g. `visualContainer/2.9.0` and `report/3.3.0` already exist). Rules:
   - When **editing** an existing file, always **preserve** its `$schema` exactly as-is — never "correct" it downward to match the examples in this skill.
   - When **creating** a new file, **copy** the `$schema` from an existing file of the same type in the same report.
@@ -111,7 +111,7 @@ When creating or modifying PBIR files:
 ```
 1. Find or create the appropriate .tmdl file in tables/
 2. BEFORE writing the DAX expression, read the source table's .tmdl file to verify the exact column names. Column names in TMDL are defined in `sourceColumn:` properties and may differ from what the user assumes (e.g., "QtdeEstoque" vs "Qtd Estoque"). Using the wrong column name produces a DAX error in Power BI Desktop.
-3. Add the measure block with: name, DAX expression, formatString, displayFolder, lineageTag
+3. Add the measure block with: name, DAX expression, formatString (with outer quotes), displayFolder — no `lineageTag`
 4. Use proper TMDL indentation (tab-based, not spaces)
 5. After editing, save the complete file — don't just output a snippet. The entire .tmdl must be valid.
 ```
@@ -119,7 +119,7 @@ When creating or modifying PBIR files:
 **Creating a new table (TMDL):**
 ```
 1. Create a new .tmdl file in definition/tables/
-2. Define: table name, lineageTag, columns (with dataType, sourceColumn, summarizeBy), partition with M query
+2. Define: table name (no `lineageTag`), columns (with dataType, sourceColumn, summarizeBy), partition with M query
 3. Add a ref table entry in model.tmdl
 4. If needed, add relationships in relationships.tmdl
 ```
@@ -170,7 +170,7 @@ table Sales
     lineageTag: a1b2c3d4-...
 
     measure 'Total Revenue' = SUM(Sales[Amount])
-        formatString: #,0.00
+        formatString: "#,0.00"
         displayFolder: Revenue
         lineageTag: e5f6g7h8-...
 
@@ -295,7 +295,7 @@ Local edits stay local: publish only when the user explicitly asks (publish, upl
 
 - **Reloading external edits:** Power BI Desktop does not watch files for changes. If the Desktop Bridge / `powerbi-desktop` CLI is available (this kit ships the `desktop-bridge` skill — see its SKILL.md for the full loop), run `powerbi-desktop reload --pid <pid>` to reload the open PBIP **without restarting**, then screenshot each affected page to verify rendering. Otherwise, close and reopen the file. `reload` covers PBIR only — semantic model/TMDL changes require reopening the PBIP. **Exception — theme files:** Desktop caches theme JSON **by file name**, so a reload may not pick up edits to an existing theme file. Rename the theme file with a new suffix (and update its registration in `report.json`) or fully close/reopen Desktop.
 - **The `name` field in visuals is a hex UUID**, not a display name. Changing it breaks bookmark references and cross-filtering.
-- **Currency format strings in TMDL** put quotes only around the literal and a backslash before the space: `formatString: "R$"\ #,0.00;-"R$"\ #,0.00;"R$"\ #,0.00` (the form Desktop writes). Without a literal, no outer quotes: `formatString: #,0.00`.
+- **Format strings in TMDL** always go with outer quotes (kit standard — the unquoted form has caused problems in real projects): `formatString: "R$ #,0.00"`, `formatString: "#,0.00"`. Desktop may rewrite currency as `"R$"\ #,0.00;…` on save — keep whatever Desktop wrote; don't strip quotes.
 - **Pages are ordered by `pages.json`**, not by folder name. The `pageOrder` array controls sequence.
 - **Bookmarks capture visual state by visual name (UUID)** — renaming visuals breaks bookmarks.
 - **Custom visuals** imported from `.pbiviz` are stored in `CustomVisuals/` with their full package (JS, CSS, metadata). AppSource visuals are **not** in the project: they are registered in `report.json` → `publicCustomVisuals` (array of GUIDs); organizational visuals in `organizationCustomVisuals`.

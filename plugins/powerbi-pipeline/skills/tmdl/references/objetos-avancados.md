@@ -25,8 +25,7 @@ Regras que valem para todos os objetos deste arquivo:
   **Exceção crítica:** `role`, `tablePermission` e `columnPermission` **não aceitam** `///`
   (o motor não suporta `description` nesses objetos e o Desktop rejeita o modelo inteiro) — ver
   SKILL.md § 5.2b.
-- Preservar os `lineageTag` existentes; para objetos novos, seguir a convenção vigente do kit
-  (skill `dax` § "Tabela dedicada de medidas").
+- Preservar os `lineageTag` existentes; em objetos novos, omitir (o Desktop gera no primeiro save).
 - Nunca autorar anotações `PBI_*` (`PBI_Id`, `PBI_FormatHint`, `PBI_ResultType`, …) — o Desktop
   gera esses metadados internos sozinho.
 - Ao criar arquivo novo em `roles/`, `perspectives/` ou `cultures/`, adicionar a linha `ref`
@@ -256,7 +255,7 @@ table dCalendario
 	column Data
 		isKey
 		dataType: dateTime
-		formatString: dd/MM/yyyy
+		formatString: "dd/MM/yyyy"
 		summarizeBy: none
 		sourceColumn: Data
 
@@ -353,13 +352,13 @@ Uso nas medidas de `Medidas.tmdl`:
 measure 'Var % Receita AA' = ```
 		VariacaoPct ( [Receita Líquida], ValorAnoAnterior ( [Receita Líquida], dCalendario[Data] ) )
 		```
-	formatString: +0.0%;-0.0%
+	formatString: "+0.0%;-0.0%"
 	displayFolder: 06. Tempo
 
 measure 'Receita Top 3 Produtos' = ```
 		CALCULATE ( [Receita Líquida], TopProdutos ( 3, [Receita Líquida] ) )
 		```
-	formatString: R$ #,0.00
+	formatString: "R$ #,0.00"
 	displayFolder: 07. Rankings
 ````
 
@@ -423,7 +422,7 @@ table fVendas
 
 	column DataEmissao
 		dataType: dateTime
-		formatString: dd/MM/yyyy
+		formatString: "dd/MM/yyyy"
 		summarizeBy: none
 		sourceColumn: data_emissao
 

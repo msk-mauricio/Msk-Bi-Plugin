@@ -99,14 +99,14 @@
   ],
   "relacionamentos": {
     "intro": "O modelo possui 6 relacionamentos, todos do tipo Muitos-para-Um (Many-to-One) com direção de filtragem única (do lado 1 para o lado N).",
-    "cabecalhos": ["Origem (N)", "Destino (1)", "Tipo", "Filtragem"],
+    "cabecalhos": ["Origem (N)", "Destino (1)", "Cardinalidade", "Filtragem", "Ativo"],
     "linhas": [
-      ["fVendas[DataVenda]", "dCalendario[Data]", "Muitos-para-Um", "Única"],
-      ["fVendas[IdCliente]", "dCliente[IdCliente]", "Muitos-para-Um", "Única"],
-      ["fVendas[IdProduto]", "dProduto[IdProduto]", "Muitos-para-Um", "Única"],
-      ["fVendas[IdVendedor]", "dVendedor[IdVendedor]", "Muitos-para-Um", "Única"],
-      ["fMetas[DataMeta]", "dCalendario[Data]", "Muitos-para-Um", "Única"],
-      ["fMetas[IdVendedor]", "dVendedor[IdVendedor]", "Muitos-para-Um", "Única"]
+      ["fVendas[DataVenda]", "dCalendario[Data]", "Muitos-para-Um", "Única", "Sim"],
+      ["fVendas[IdCliente]", "dCliente[IdCliente]", "Muitos-para-Um", "Única", "Sim"],
+      ["fVendas[IdProduto]", "dProduto[IdProduto]", "Muitos-para-Um", "Única", "Sim"],
+      ["fVendas[IdVendedor]", "dVendedor[IdVendedor]", "Muitos-para-Um", "Única", "Sim"],
+      ["fMetas[DataMeta]", "dCalendario[Data]", "Muitos-para-Um", "Única", "Sim"],
+      ["fMetas[IdVendedor]", "dVendedor[IdVendedor]", "Muitos-para-Um", "Única", "Sim"]
     ],
     "observacoes": [
       "fMetas não se relaciona com dCliente nem com dProduto: a meta é definida por vendedor e mês, e comparações por cliente ou produto exigem rateio, fora do escopo desta versão."

@@ -138,7 +138,7 @@ const LARGURAS = {
   propriedades: [4000, 5840],
   arquitetura: [2200, 1600, 6040],
   colunas: [2400, 1200, 1100, 5140],
-  relacionamentos: [3000, 3000, 2000, 1840],
+  relacionamentos: [2600, 2600, 1700, 1500, 1440],
   medidas: [1600, 3500, 1200, 3540],
   padroesDax: [2400, 3200, 4240],
   nomenclatura: [2200, 3800, 3840],
@@ -485,7 +485,7 @@ function miolo(dados) {
     filhos.push(titulo1(`${s}. Relacionamentos`));
     if (dados.relacionamentos.intro) filhos.push(paragrafoCorpo(dados.relacionamentos.intro));
     filhos.push(tabela({
-      cabecalhos: dados.relacionamentos.cabecalhos || ["Origem (N)", "Destino (1)", "Tipo", "Filtragem"],
+      cabecalhos: dados.relacionamentos.cabecalhos || ["Origem (N)", "Destino (1)", "Cardinalidade", "Filtragem", "Ativo"],
       linhas: dados.relacionamentos.linhas,
       chaveLargura: "relacionamentos",
       larguras: dados.relacionamentos.larguras,

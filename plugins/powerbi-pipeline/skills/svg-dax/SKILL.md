@@ -115,7 +115,6 @@ modelo (`Medidas`); nome único no espaço combinado; **nunca** deixar o arquivo
 		dataCategory: ImageUrl
 		formatString: "General"
 		displayFolder: 90. Visuais SVG
-		lineageTag: <GUID-novo>
 ```
 
 Convenções fixas (não improvisar): nome de negócio + sufixo ` SVG` (ex.: `Receita Tendência SVG`);

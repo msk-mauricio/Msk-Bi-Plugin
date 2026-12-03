@@ -109,6 +109,7 @@ Projeto.SemanticModel/
   de excluir.
 - **Preservar propriedades existentes** (`lineageTag`, `sourceColumn`, `summarizeBy`,
   `formatString`, `sortByColumn`, `annotations`, …). Propriedade desconhecida = preservar.
+- **`lineageTag` em objeto novo: omitir** — o Desktop gera no primeiro save. Nunca inventar GUID.
 - **Descrição com `///`** na linha acima do objeto — nunca `description:` como propriedade (exceto
   em traduções, `cultures/`); TMDL não tem comentários `//` nem `/* */`. **Exceção:** nunca `///`
   antes de `role`/`tablePermission`/`columnPermission` (§ 5.2b).
@@ -163,7 +164,7 @@ ref table Medidas
 measure 'Receita Líquida' = ```
 		SUM ( fVendas[ValorLiquido] )
 		```
-	formatString: R$ #,0.00
+	formatString: "R$ #,0.00"
 	displayFolder: 01. Vendas
 ````
 
@@ -171,9 +172,9 @@ measure 'Receita Líquida' = ```
   própria); as propriedades (`formatString:`, `displayFolder:`) ficam **um** nível de indentação
   abaixo de `measure` — nunca no mesmo nível da expressão. O Desktop também aceita a forma sem
   backticks, com a expressão um nível **mais fundo** que as propriedades.
-- `formatString` e `displayFolder` **sem aspas externas** (`R$ #,0.00`, `0.0%`, `#,0`,
-  `01. Vendas`): as aspas viram parte do valor. Em format string, aspas delimitam texto literal —
-  quando há literal, elas envolvem só o literal: `"R$"\ #,0.00;-"R$"\ #,0.00;"R$"\ #,0.00`.
+- `formatString` **com aspas externas** (`"R$ #,0.00"`, `"0.0%"`, `"#,0"`) — padrão do kit;
+  projetos reais já tiveram problema com a forma sem aspas. Não remover aspas de format strings
+  existentes. `displayFolder` pode ir sem aspas (`01. Vendas`).
 - Medidas base antes de derivadas; `DIVIDE()` para divisões (exceção de performance dentro de
   iteradores: skill `dax`); descrição `///` nas medidas relevantes.
 - Sintaxe da tabela `Medidas` (tabela calculada vazia): skill `dax` § "Tabela dedicada de medidas".

@@ -38,7 +38,7 @@ Degradam com fallback quando ausentes — o pipeline não quebra:
 
 ## Fase 5: mockup em HTML/SVG
 
-O mockup é um HTML autocontido em `docs/mockups/index.html` (uma seção por página, ou um arquivo por página mais o `index.html`), com páginas no tamanho exato da resolução (1280×720 ou 1920×1080), visuais nativos do Power BI nas posições do grid PBIR, gráficos em SVG inline e o tema do cliente. Junto com ele vai o `docs/mockups/mapa-construcao.md` (tema, resolução e, por página, visual, tipo nativo, medidas, campos e x/y/w/h), que a Fase 6 usa para construir o PBIR. Screenshots por página são opcionais. Detalhes na skill `html-mockup`.
+O mockup é um HTML autocontido em `docs/mockups/index.html` (uma seção por página, ou um arquivo por página mais o `index.html`), com páginas no tamanho exato da resolução (1920×1080 por padrão, ou 1280×720), visuais nativos do Power BI nas posições do grid PBIR, gráficos em SVG inline e o tema do cliente. Junto com ele vai o `docs/mockups/mapa-construcao.md` (tema, resolução e, por página, visual, tipo nativo, medidas, campos e x/y/w/h), que a Fase 6 usa para construir o PBIR. Screenshots por página são opcionais. Detalhes na skill `html-mockup`.
 
 ## Decisões do kit
 

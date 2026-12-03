@@ -81,7 +81,7 @@
       "stylesheet": [
         {
           "properties": {
-            "stylesheet": { "expr": { "Literal": { "Value": "'.kpiGrid { display: flex; gap: 16px; } .kpiCard { border-radius: 12px; font-family: ''Segoe UI'', sans-serif; }'" } } }
+            "stylesheet": { "expr": { "Literal": { "Value": "'.kpiGrid { display: flex; gap: 16px; } .kpiCard { border-radius: 8px; font-family: ''Segoe UI'', sans-serif; }'" } } }
           }
         }
       ]
