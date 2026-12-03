@@ -44,7 +44,7 @@ let
         dCliente,            // Tabela direita (dim)
         {"ClienteId"},       // Colunas de chave direita
         "cliente",           // Nome da coluna aninhada gerada
-        JoinKind.Inner       // Tipo de join (Inner se a chave é sempre válida)
+        JoinKind.Inner       // Inner só porque ClienteId é FK garantida na origem
     ),
     
     expandCliente = Table.ExpandTableColumn(
@@ -59,7 +59,7 @@ in
 
 **Dicas:**
 
-- Use **Inner Join por padrão** quando a chave é obrigatória (FK válida sempre aponta para PK existente). Só use Left Outer quando há legitimamente chaves sem match.
+- **Na fato, Left Outer é o default seguro.** Inner Join descarta em silêncio as linhas cuja chave não existe na dimensão, e o total encolhe sem ninguém perceber. Só use Inner quando a origem garante a integridade referencial. Quando há órfãos de verdade, o certo é mantê-los com Left Outer e apontá-los para um membro desconhecido (`-1 / "Não informado"` na dimensão), não sumir com eles.
 - Sempre **filtre antes** do merge — reduz as duas tabelas.
 - Nomeie a coluna de merge com prefixo claro (`cliente`, `produto`) em vez de "NewColumn" padrão.
 - No Expand, renomeie colunas na hora (último parâmetro) para evitar conflitos.
@@ -153,9 +153,11 @@ Para pegar "primeiro" ou "último" registro de cada grupo (ex.: último status d
 let
     Source = fPedidos,
     ordenado = Table.Sort(Source, {{"PedidoId", Order.Ascending}, {"DataStatus", Order.Descending}}),
+    // Buffer obrigatório: sem materializar, Table.Group não garante a ordem do Sort
+    ordenadoBuffer = Table.Buffer(ordenado),
     
     agrupado = Table.Group(
-        ordenado,
+        ordenadoBuffer,
         {"PedidoId"},
         {
             {"UltimoStatus", each List.First([Status]), type text},
@@ -166,7 +168,7 @@ in
     agrupado
 ```
 
-**Cuidado:** a ordenação é crítica. Se não ordenar primeiro, `List.First` não garante ser o "último cronologicamente".
+**Cuidado:** a ordenação é crítica e não basta ordenar — `Table.Group` pode reagrupar por hash e ignorar a ordem de entrada quando a tabela não está materializada. Sort + `Table.Buffer` + Group é o padrão que se sustenta (ver `performance.md` §5). O preço é o folding, que morre no Buffer: se a fonte é SQL, resolver o "último status por pedido" com `ROW_NUMBER()` na view sai muito mais barato.
 
 ---
 
@@ -238,16 +240,28 @@ __total = List.Accumulate({1, 2, 3, 4, 5}, 0, (acc, cur) => acc + cur)  // Retor
 
 ### `List.Generate` — criar lista recursivamente
 
+O uso que compensa é o que não dá para escrever de outro jeito: iterar enquanto uma condição de runtime for verdadeira. O caso clássico é paginar API até a página vir vazia.
+
 ```m
-// Gerar próximos dias úteis a partir de uma data
-proximos10DiasUteis = List.Generate(
-    () => [data = dataInicial, diaUtilCount = 0],
-    each [diaUtilCount] < 10,
-    each [
-        data = Date.AddDays([data], 1),
-        diaUtilCount = if Date.DayOfWeek([data], Day.Monday) < 5 then [diaUtilCount] + 1 else [diaUtilCount]
-    ],
-    each [data]
+// Pagina a API até receber página vazia
+__paginas = List.Generate(
+    () => [pagina = 1, dados = fxBuscaPagina(1)],
+    each not List.IsEmpty([dados]),
+    each [pagina = [pagina] + 1, dados = fxBuscaPagina(pagina)],
+    each [dados]
+),
+todosRegistros = List.Combine(__paginas)
+```
+
+**A armadilha do record de próximo estado:** dentro dele, `[pagina]` (com colchetes) é açúcar para `_[pagina]` e lê o estado **anterior**; `pagina` (sem colchetes) referencia o campo do próprio record que está sendo construído — o valor **novo**. No exemplo acima é exatamente essa diferença que faz `fxBuscaPagina` receber a página seguinte, e não repetir a atual. Trocar um pelo outro por descuido gera loop infinito ou lista deslocada em um item, sem erro nenhum.
+
+**Não use List.Generate quando um filtro resolve.** "Os 10 próximos dias úteis" não precisa de recursão:
+
+```m
+__janela = List.Dates(dataInicial, 20, #duration(1, 0, 0, 0)),  // 20 dias corridos ⊃ 10 úteis
+proximos10DiasUteis = List.FirstN(
+    List.Select(__janela, each Date.DayOfWeek(_, Day.Monday) < 5),
+    10
 )
 ```
 
@@ -380,29 +394,40 @@ in
 
 Power Query suporta "type ascription" que gera documentação na UI:
 
-```m
-fxGeraCalendario = (dataInicio as date, dataFim as date) as table =>
-let
-    // ... implementação ...
-in
-    calendario;
+A query inteira é **uma expressão só**: a implementação e o tipo documentado ficam como steps do `let`, e o `in` devolve a função já com o tipo aplicado. Cole isto no Editor Avançado da query `fxGeraCalendario`:
 
-// Documentação
-fxGeraCalendarioTyped = Value.ReplaceType(fxGeraCalendario, type function (
-    dataInicio as (type date meta [Documentation.FieldCaption = "Data Inicial", Documentation.SampleValues = {#date(2020,1,1)}]),
-    dataFim as (type date meta [Documentation.FieldCaption = "Data Final", Documentation.SampleValues = {#date(2030,12,31)}])
-) as table meta [
-    Documentation.Name = "fxGeraCalendario",
-    Documentation.LongDescription = "Gera tabela calendário completa entre duas datas com colunas Ano, Mes, MesNum, Trimestre, DiaSemana.",
-    Documentation.Examples = {[
-        Description = "Gera calendário de 2024",
-        Code = "fxGeraCalendario(#date(2024,1,1), #date(2024,12,31))",
-        Result = "Tabela com 366 linhas"
-    ]}
-])
+```m
+let
+    __implementacao = (dataInicio as date, dataFim as date) as table =>
+        let
+            // ... corpo da função (ver seção 8) ...
+            __final = ...
+        in
+            __final,
+
+    __tipoDocumentado = type function (
+        dataInicio as (type date meta [
+            Documentation.FieldCaption = "Data Inicial",
+            Documentation.SampleValues = {#date(2020, 1, 1)}
+        ]),
+        dataFim as (type date meta [
+            Documentation.FieldCaption = "Data Final",
+            Documentation.SampleValues = {#date(2030, 12, 31)}
+        ])
+    ) as table meta [
+        Documentation.Name = "fxGeraCalendario",
+        Documentation.LongDescription = "Gera tabela calendário completa entre duas datas, com Ano, MesNum, MesNome, Trimestre e DiaSemana.",
+        Documentation.Examples = {[
+            Description = "Calendário de 2026",
+            Code = "fxGeraCalendario(#date(2026, 1, 1), #date(2026, 12, 31))",
+            Result = "Tabela com 365 linhas"
+        ]}
+    ]
+in
+    Value.ReplaceType(__implementacao, __tipoDocumentado)
 ```
 
-Isso faz a função aparecer no painel de Funções com descrição e exemplos clicáveis.
+Isso faz a função aparecer no painel de Funções com descrição, legenda por parâmetro e exemplos clicáveis. O tipo declarado em `Value.ReplaceType` precisa bater com a assinatura real (mesma quantidade e ordem de parâmetros), senão a chamada falha em runtime.
 
 ---
 
@@ -415,10 +440,10 @@ Todo projeto Power BI precisa de uma. Aqui está o template Dashmaker completo:
 (dataInicio as date, dataFim as date) as table =>
 let
     // Calcula quantos dias entre início e fim
-    __totalDias = Duration.Days(dataFim - dataInicio) + 1,
+    __TotalDias = Duration.Days(dataFim - dataInicio) + 1,
     
     // Gera lista de todas as datas
-    __listaDatas = List.Dates(dataInicio, __totalDias, #duration(1, 0, 0, 0)),
+    __listaDatas = List.Dates(dataInicio, __TotalDias, #duration(1, 0, 0, 0)),
     
     // Converte para tabela
     __tabelaBase = Table.FromList(__listaDatas, Splitter.SplitByNothing(), {"Data"}),

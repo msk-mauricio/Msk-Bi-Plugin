@@ -42,12 +42,14 @@ Renomear tabela, coluna ou medida pode quebrar:
 Checklist obrigatório antes de renomear:
 
 ```text
-1. Buscar o nome antigo no repositório inteiro.
-2. Verificar arquivos TMDL.
-3. Verificar arquivos PBIR.
-4. Verificar medidas DAX.
-5. Verificar relacionamentos.
-6. Verificar roles/RLS.
+1. Buscar o nome antigo no repositório inteiro:  grep -rn "NomeAntigo" .
+2. Verificar arquivos TMDL (tables/, relationships.tmdl, roles/, perspectives/, cultures/, functions.tmdl).
+3. Verificar arquivos PBIR:  grep -rn "NomeAntigo" <Projeto>.Report/definition
+   — cada ocorrência em "Entity" (tabela), "queryRef" (Tabela.Campo) ou "nativeQueryRef"
+   é um visual, filtro, bookmark ou tooltip que quebra com o rename.
+4. Verificar medidas DAX (referências [Medida], Tabela[Coluna], 'Tabela').
+5. Verificar relacionamentos (fromColumn/toColumn).
+6. Verificar roles/RLS (tablePermission) e traduções (cultures/).
 7. Documentar substituições.
 ```
 
@@ -71,17 +73,19 @@ Se houver dúvida, marcar como `isHidden: true` em vez de excluir, quando fizer 
 Quando TMDL contiver partições com expressão M:
 
 ```tmdl
-partition 'Tabela-Partition' = m
-    mode: import
-    source =
-        let
-            Source = ...
-        in
-            ...
+partition fVendas = m
+	mode: import
+	source =
+		let
+			Fonte = Sql.Database ( servidorSQL, bancoDados ),
+			Vendas = Fonte{[Schema = "dbo", Item = "vendas"]}[Data]
+		in
+			Vendas
 ```
 
 Regras:
 
+- Indentação por tab: `mode:`/`source =` um nível abaixo de `partition`; o corpo M começa um nível abaixo de `source =`.
 - Não alterar M sem usar também a skill `power-query-m`.
 - Verificar query folding quando fonte permitir.
 - Não remover coluna usada em relacionamento, DAX ou PBIR.
@@ -103,7 +107,7 @@ sourceColumn
 dataType
 sortByColumn
 displayFolder
-description
+/// (descrições acima do objeto)
 annotations
 changedProperties
 ```
@@ -140,31 +144,45 @@ Regra:
 Se uma alteração TMDL afetar PBIR, chamar o agente pbir-report-builder ou bi-qa-validator.
 ```
 
+Fora do pipeline guiado (modo avulso), ajuste os bindings dos visuais com a skill `pbir` e
+revalide o relatório (skill `qa-validation`) antes de encerrar a tarefa.
+
 ## 7. Scripts TMDL
 
-TMDL scripts possuem comando no topo, seguido de um ou mais objetos.
+TMDL scripts (pasta `TMDLScripts/`, gerados pela TMDL View do Desktop) têm um comando no topo,
+seguido de um ou mais objetos com pelo menos um nível de indentação. A semântica TMDL se aplica aos
+objetos dentro do comando.
 
-Comandos comuns:
+Hoje os scripts TMDL suportam **um único comando** (`alter`, `create`, `replace` e `delete` não
+existem em scripts TMDL):
 
 ```text
 createOrReplace
-alter
-create
-replace
-delete
 ```
 
 Regra de segurança:
 
-- Preferir `createOrReplace` apenas quando o objeto inteiro for conhecido.
-- Evitar `delete` sem validação explícita.
+- `createOrReplace` substitui o objeto **inteiro**: use apenas quando o objeto completo (colunas,
+  medidas, partições, propriedades) for conhecido — o que não estiver no script deixa de existir.
 - Para alterações pequenas, preferir modificar o arquivo específico no projeto PBIP em vez de gerar script amplo.
 
-Exemplo conceitual:
+Exemplo mínimo — `createOrReplace` envolvendo um objeto `table` completo (indentação por tab;
+`lineageTag` omitido em objeto novo — preservar os existentes):
 
 ```tmdl
 createOrReplace
-    table dCalendario
-        column Data
-            dataType: dateTime
+
+	table Medidas
+
+		measure 'Receita Líquida' = SUM ( fVendas[ValorLiquido] )
+			formatString: "R$ #,0.00"
+
+		column Medidas
+			isHidden
+			isNameInferred
+			sourceColumn: [Medidas]
+
+		partition Medidas = calculated
+			mode: import
+			source = SELECTCOLUMNS ( { 1 }, "Medidas", ''[Value] )
 ```

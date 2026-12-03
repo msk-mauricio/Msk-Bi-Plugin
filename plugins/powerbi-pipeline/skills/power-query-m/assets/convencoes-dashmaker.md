@@ -108,7 +108,7 @@ in
 ### Medida DAX seguindo padrão
 
 ```dax
-Total Vendas = 
+Ticket Médio = 
 VAR __Receita = SUM(fVendas[ValorTotal])
 VAR __QtdePedidos = DISTINCTCOUNT(fVendas[VendaId])
 RETURN
@@ -134,8 +134,10 @@ customQuery = Value.NativeQuery(Source, "
         valor_total
     FROM dbo.fato_vendas
     WHERE data_venda >= @dataCorte
-", [dataCorte = dataInicial])
+", [dataCorte = dataInicial], [EnableFolding = true])
 ```
+
+Dois detalhes que fazem diferença: parâmetro sempre via `@nome` no 3º argumento (concatenar texto na query abre SQL injection e impede o plano de ser reaproveitado), e `[EnableFolding = true]` no 4º, que permite às etapas seguintes continuarem foldando por cima da consulta nativa em vez de baixar tudo.
 
 ## Exceções aceitáveis
 

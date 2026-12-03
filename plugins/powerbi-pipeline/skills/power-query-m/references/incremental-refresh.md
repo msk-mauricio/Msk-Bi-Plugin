@@ -116,15 +116,37 @@ in
 ### ❌ Padrões errados
 
 ```m
-// ERRADO: usa <= RangeEnd (risco de duplicar linhas)
+// ERRADO: usa <= RangeEnd (duplica linhas na borda entre partições)
 Table.SelectRows(Source, each [data] >= RangeStart and [data] <= RangeEnd)
 
-// ERRADO: compara com tipos diferentes (data vs datetime)
-Table.SelectRows(Source, each Date.From([data]) >= Date.From(RangeStart))
+// ERRADO: função sobre a COLUNA — quebra folding e inviabiliza o Incremental
+Table.SelectRows(Source, each Date.From([data_venda]) >= RangeStart
+                           and Date.From([data_venda]) < RangeEnd)
 
-// ERRADO: Date.From quebra folding
-Table.SelectRows(Source, each Date.From([data_venda]) >= Date.From(RangeStart))
+// ERRADO: filtro só com RangeStart — a policy exige os dois limites
+Table.SelectRows(Source, each [data_venda] >= RangeStart)
 ```
+
+### Coluna `date` com parâmetro `datetime`
+
+`RangeStart` e `RangeEnd` são obrigatoriamente Date/Time. Se a coluna filtrada for `date`, a comparação direta nem chega a rodar:
+
+```
+Expression.Error: We cannot apply operator >= to types Date and DateTime.
+```
+
+A saída é converter o **parâmetro**, nunca a coluna:
+
+```m
+// ✅ Date.From no parâmetro: é constante, resolvida antes da tradução para SQL,
+//    então o WHERE continua indo para o servidor.
+filtroIncremental = Table.SelectRows(
+    vw_vendas,
+    each [data_venda] >= Date.From(RangeStart) and [data_venda] < Date.From(RangeEnd)
+)
+```
+
+**A regra que explica os dois casos:** transformação aplicada à coluna precisa rodar linha a linha e mata o folding; transformação aplicada ao parâmetro é avaliada uma vez, vira literal no SQL e não custa nada. Depois de escrever o filtro, confirme no View Native Query que o `WHERE` apareceu — é isso que a policy exige. Melhor ainda: pedir a coluna como `datetime` na origem e comparar direto.
 
 ### Validar que está folding
 
@@ -142,11 +164,20 @@ Depois de aplicar o filtro, clique com botão direito no step → **View Native 
    - **Archive data starting**: ex.: "5 years" (mantém 5 anos no modelo)
    - **Incrementally refresh data starting**: ex.: "10 days" (últimos 10 dias são re-processados)
 4. Opções avançadas:
-   - **Get the latest data in real time with DirectQuery** (apenas Premium)
+   - **Get the latest data in real time with DirectQuery** (apenas Premium) — cria uma tabela híbrida: a partição quente passa a ser DirectQuery de verdade e herda todas as restrições de M desse modo, em [`modos-e-camadas.md` §4](modos-e-camadas.md#4-tabela-híbrida--import-com-a-última-partição-em-directquery)
    - **Only refresh complete days**: geralmente marcado, evita partição de dia em andamento
    - **Detect data changes**: exige coluna tipo DateTime que represente "última modificação" — veja seção 6
 
 5. Clique em **Apply all**
+
+### O Desktop nunca faz refresh incremental
+
+Fonte permanente de confusão: no Power BI Desktop a policy é apenas **configurada**, nunca executada. O Desktop carrega uma partição só, filtrada pelos valores atuais de `RangeStart`/`RangeEnd` — o particionamento acontece exclusivamente no Serviço, depois de publicado.
+
+Duas consequências práticas:
+
+- "Configurei o incremental e o Desktop continua carregando tudo" quase sempre significa `RangeStart`/`RangeEnd` com um intervalo largo demais. Deixe os valores num intervalo curto (uma semana, um mês) durante o desenvolvimento: o arquivo fica leve e a publicação não é afetada.
+- Ver poucas linhas no Desktop **não** é bug; o histórico completo aparece após o primeiro refresh no Serviço.
 
 ### No serviço (após publicar)
 
@@ -236,7 +267,7 @@ Antes de publicar um modelo com Incremental Refresh:
 - [ ] Primeiro refresh rodado com sucesso
 - [ ] Segundo refresh é notavelmente mais rápido que o primeiro (prova que está incremental mesmo)
 
-## Incremental Refresh com Polaris (XMLA endpoint)
+## Incremental Refresh via XMLA endpoint
 
 Em Premium/PPU, você pode gerenciar partições diretamente via **XMLA endpoint** usando SSMS, Tabular Editor ou scripts TMSL. Isso abre cenários avançados:
 

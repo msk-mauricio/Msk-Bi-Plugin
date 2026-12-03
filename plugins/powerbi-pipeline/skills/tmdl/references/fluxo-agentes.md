@@ -86,6 +86,12 @@ Use esta lista antes de finalizar qualquer tarefa:
 [ ] Medidas relevantes possuem descrição.
 [ ] Display folders foram aplicados quando necessário.
 [ ] Alterações em Power Query consideraram unappliedChanges.json.
+[ ] Colunas de texto temporal (MesNome, DiaSemana, TrimestreNome) têm sortByColumn.
+[ ] Nenhum `///` imediatamente antes de role/tablePermission/columnPermission (SKILL.md § 5.2b).
+[ ] Medidas novas/alteradas executadas via DAX (`pbi dax execute --file`, MCP ou desktop-bridge) com resultado plausível.
+[ ] PBIP reaberto/recarregado no Power BI Desktop após a edição TMDL e o modelo carregou sem erro.
+[ ] Para cada objeto renomeado, grep de Entity/queryRef/nativeQueryRef no .Report sem o nome antigo.
+[ ] Se o MCP powerbi-modeling-mcp escreveu no modelo, o TMDL foi serializado para definition/ (salvar no Desktop).
 [ ] Alterações que afetam PBIR foram sinalizadas.
 [ ] Mudança registrada para o CHANGELOG.md (via handoff no pipeline guiado).
 [ ] DECISIONS.md foi atualizado se houve decisão arquitetural.
@@ -141,8 +147,8 @@ Estou alterando o modelo semântico. Antes de editar, preciso:
 4. Verificar se há unappliedChanges.json.
 5. Aplicar alteração mínima.
 6. Preservar propriedades existentes.
-7. Documentar mudança.
-8. Listar riscos remanescentes.
+7. Validar: reabrir o PBIP no Desktop (ou desktop-bridge) e executar as medidas novas.
+8. Documentar mudança e listar riscos remanescentes.
 ```
 
 ## 7. Exemplo de saída esperada do agente
@@ -168,5 +174,10 @@ específico para o requisito aprovado de Receita Líquida.
 
 ## Riscos
 
-- A medida antiga ainda pode estar em uso no PBIR.
+- A medida antiga ainda pode estar em uso no PBIR
+  (`grep -rn '"Receita"' <Projeto>.Report/definition` lista os bindings afetados).
+
+## Validação
+
+- PBIP reaberto no Desktop sem erro; `EVALUATE { [Receita Líquida] }` retornou valor plausível.
 ```

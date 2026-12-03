@@ -45,6 +45,8 @@ StatusPedido
 Regras:
 
 - Seguir a convenção oficial do repositório (`AGENTS.md`): PascalCase, sem acentos, sem underscores.
+- Recomendado: chaves com prefixo `Id` (`IdCliente`), datas com prefixo `Data` (`DataEmissao`),
+  valores monetários com prefixo `Valor` (`ValorLiquido`).
 - Nomes amigáveis para o usuário final ficam no relatório/visuais, não no nome físico da coluna.
 - Ocultar colunas técnicas.
 - Não expor chaves substitutas sem necessidade.
@@ -67,10 +69,11 @@ Variação Receita %
 
 Regras:
 
-- Medidas devem ser orientadas ao negócio.
+- Medidas devem ser orientadas ao negócio, com espaço entre palavras e acentos (`Receita Líquida`).
 - Evitar prefixos como `med_`, `calc_`, `m_` no nome exibido ao usuário.
 - Usar display folders para organização.
 - Toda medida importante deve ter descrição.
+- Variáveis DAX dentro da medida usam prefixo `__` (D-18 — `VAR __Receita = ...`; ver skill `dax`).
 
 ### 1.4 Display folders sugeridos
 
@@ -92,25 +95,32 @@ Regras:
 Ao criar medidas:
 
 - Usar medidas base antes de medidas derivadas.
-- Usar `DIVIDE()` para divisões.
+- Usar `DIVIDE()` para divisões (exceção de performance dentro de iteradores: skill `dax`).
 - Usar variáveis para legibilidade.
 - Evitar duplicação de lógica.
 - Adicionar `formatString` coerente.
 - Adicionar descrição funcional com `///` quando aplicável.
 - Colocar a medida em display folder.
 
-Medida derivada (exemplo):
+Medida derivada (exemplo — DAX com 2 tabs entre triple backticks, fechamento dos backticks em
+linha própria, propriedades com 1 tab; `formatString` **com aspas externas**, `displayFolder` sem aspas):
 
-```tmdl
+````tmdl
 /// Ticket médio por pedido, calculado pela divisão entre receita líquida e quantidade de pedidos.
-measure 'Ticket Médio' =
-    DIVIDE (
-        [Receita Líquida],
-        [Quantidade de Pedidos]
-    )
-    formatString: "R$ #,0.00"
-    displayFolder: "04. Ticket Médio"
-```
+measure 'Ticket Médio' = ```
+		VAR __Pedidos = [Quantidade de Pedidos]
+		RETURN
+			DIVIDE ( [Receita Líquida], __Pedidos )
+		```
+	formatString: "R$ #,0.00"
+	displayFolder: 04. Ticket Médio
+````
+
+- Propriedades (`formatString:`, `displayFolder:`) ficam **um** nível abaixo de `measure` — nunca
+  no mesmo nível da expressão (o parser passa a ler a propriedade como parte do DAX). Sem
+  backticks, a expressão precisa estar um nível **mais fundo** que as propriedades.
+- `formatString` sempre com aspas externas (`"R$ #,0.00"`) — padrão do kit; a forma sem aspas já
+  causou problema em projetos reais.
 
 Regra:
 
@@ -149,6 +159,25 @@ Checklist antes de alterar relacionamento:
 8. Documentar decisão.
 ```
 
+Sintaxe em `relationships.tmdl` (`fromColumn` = lado muitos/fato, `toColumn` = lado um/dimensão;
+`crossFilteringBehavior: oneDirection` é o padrão e pode ser omitido):
+
+```tmdl
+relationship fVendas-dCalendario
+	fromColumn: fVendas.DataEmissao
+	toColumn: dCalendario.Data
+
+/// Inativo — ativar na medida com USERELATIONSHIP ( fVendas[DataEntrega], dCalendario[Data] )
+relationship fVendas-dCalendario-Entrega
+	isActive: false
+	fromColumn: fVendas.DataEntrega
+	toColumn: dCalendario.Data
+```
+
+- Colunas dos dois lados com o mesmo `dataType`; preferir chaves inteiras.
+- Relacionamento inativo só existe se ao menos uma medida o ativa com `USERELATIONSHIP()`.
+- Ocultar a chave estrangeira no lado muitos (`isHidden` na coluna do fato).
+
 Toda alteração em relacionamento deve atualizar:
 
 ```text
@@ -168,8 +197,9 @@ table fVendas
 
 ```tmdl
 /// Receita bruta antes de descontos e devoluções.
-measure 'Receita Bruta' =
-    SUM ( fVendas[ValorBruto] )
+measure 'Receita Bruta' = SUM ( fVendas[ValorBruto] )
+	formatString: "R$ #,0.00"
+	displayFolder: 01. Vendas
 ```
 
 Regras:
@@ -177,3 +207,9 @@ Regras:
 - Toda medida final voltada ao usuário deve ter descrição.
 - Tabelas fato e dimensão devem ter descrição.
 - Colunas técnicas podem ter descrição quando houver regra relevante.
+- A descrição é **sempre** `///` na linha imediatamente acima do objeto (pode ter várias linhas
+  `///`). Nunca use a propriedade `description:` — o Desktop serializa como `///`.
+- **Exceção:** nunca `///` antes de `role`, `tablePermission` ou `columnPermission` (SKILL.md
+  § 5.2b) — racional de RLS/OLS vai no `DECISIONS.md`.
+- Não existem comentários em TMDL: `//` e `/* */` soltos quebram o arquivo. Comentários só
+  dentro do DAX ou do M (dentro dos backticks / do `source =`).

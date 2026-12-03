@@ -1,0 +1,499 @@
+[
+  {
+    "ID": "AVOID_FLOATING_POINT_DATA_TYPES",
+    "Name": "[Performance] Do not use floating point data types",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "ISAVAILABLEINMDX_FALSE_NONATTRIBUTE_COLUMNS",
+    "Name": "[Performance] Set IsAvailableInMdx to false on non-attribute columns",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "AVOID_BI-DIRECTIONAL_RELATIONSHIPS_AGAINST_HIGH-CARDINALITY_COLUMNS",
+    "Name": "[Performance] Avoid bi-directional relationships against high-cardinality columns",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "REDUCE_USAGE_OF_LONG-LENGTH_COLUMNS_WITH_HIGH_CARDINALITY",
+    "Name": "[Performance] Reduce usage of long-length columns with high cardinality",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "SPLIT_DATE_AND_TIME",
+    "Name": "[Performance] Split date and time",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "LARGE_TABLES_SHOULD_BE_PARTITIONED",
+    "Name": "[Performance] Large tables should be partitioned",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Table"
+  },
+  {
+    "ID": "REDUCE_USAGE_OF_CALCULATED_COLUMNS_THAT_USE_THE_RELATED_FUNCTION",
+    "Name": "[Performance] Reduce usage of calculated columns that use the RELATED function",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "CalculatedColumn"
+  },
+  {
+    "ID": "SNOWFLAKE_SCHEMA_ARCHITECTURE",
+    "Name": "[Performance] Consider a star-schema instead of a snowflake architecture",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "MODEL_SHOULD_HAVE_A_DATE_TABLE",
+    "Name": "[Performance] Model should have a date table",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Model"
+  },
+  {
+    "ID": "DATE/CALENDAR_TABLES_SHOULD_BE_MARKED_AS_A_DATE_TABLE",
+    "Name": "[Performance] Date/calendar tables should be marked as a date table",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "REMOVE_AUTO-DATE_TABLE",
+    "Name": "[Performance] Remove auto-date table",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "AVOID_EXCESSIVE_BI-DIRECTIONAL_OR_MANY-TO-MANY_RELATIONSHIPS",
+    "Name": "[Performance] Avoid excessive bi-directional or many-to-many relationships",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Model"
+  },
+  {
+    "ID": "LIMIT_ROW_LEVEL_SECURITY_(RLS)_LOGIC",
+    "Name": "[Performance] Limit row level security (RLS) logic",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "MODEL_USING_DIRECT_QUERY_AND_NO_AGGREGATIONS",
+    "Name": "[Performance] Consider using aggregations if using Direct Query in Power BI",
+    "Category": "Performance",
+    "Severity": 1,
+    "Scope": "Model"
+  },
+  {
+    "ID": "MINIMIZE_POWER_QUERY_TRANSFORMATIONS",
+    "Name": "[Performance] Minimize Power Query transformations",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Partition"
+  },
+  {
+    "ID": "AVOID_USING_MANY-TO-MANY_RELATIONSHIPS_ON_TABLES_USED_FOR_DYNAMIC_ROW_LEVEL_SECURITY",
+    "Name": "[Performance] Avoid using many-to-many relationships on tables used for dynamic row level security",
+    "Category": "Performance",
+    "Severity": 3,
+    "Scope": "Table"
+  },
+  {
+    "ID": "UNPIVOT_PIVOTED_(MONTH)_DATA",
+    "Name": "[Performance] Unpivot pivoted (month) data",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "MANY-TO-MANY_RELATIONSHIPS_SHOULD_BE_SINGLE-DIRECTION",
+    "Name": "[Performance] Many-to-many relationships should be single-direction",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Relationship"
+  },
+  {
+    "ID": "REDUCE_USAGE_OF_CALCULATED_TABLES",
+    "Name": "[Performance] Reduce usage of calculated tables",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "CalculatedTable"
+  },
+  {
+    "ID": "REMOVE_REDUNDANT_COLUMNS_IN_RELATED_TABLES",
+    "Name": "[Performance] Remove redundant columns in related tables",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "MEASURES_USING_TIME_INTELLIGENCE_AND_MODEL_IS_USING_DIRECT_QUERY",
+    "Name": "[Performance] Measures using time intelligence and model is using Direct Query",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Measure, CalculationItem"
+  },
+  {
+    "ID": "REDUCE_NUMBER_OF_CALCULATED_COLUMNS",
+    "Name": "[Performance] Reduce number of calculated columns",
+    "Category": "Performance",
+    "Severity": 2,
+    "Scope": "Model"
+  },
+  {
+    "ID": "CHECK_IF_BI-DIRECTIONAL_AND_MANY-TO-MANY_RELATIONSHIPS_ARE_VALID",
+    "Name": "[Performance] Check if bi-directional and many-to-many relationships are valid",
+    "Category": "Performance",
+    "Severity": 1,
+    "Scope": "Relationship"
+  },
+  {
+    "ID": "CHECK_IF_DYNAMIC_ROW_LEVEL_SECURITY_(RLS)_IS_NECESSARY",
+    "Name": "[Performance] Check if dynamic row level security (RLS) is necessary",
+    "Category": "Performance",
+    "Severity": 1,
+    "Scope": "TablePermission"
+  },
+  {
+    "ID": "DAX_COLUMNS_FULLY_QUALIFIED",
+    "Name": "[DAX Expressions] Column references should be fully qualified",
+    "Category": "DAX Expressions",
+    "Severity": 3,
+    "Scope": "Measure, KPI, TablePermission, CalculationItem"
+  },
+  {
+    "ID": "DAX_MEASURES_UNQUALIFIED",
+    "Name": "[DAX Expressions] Measure references should be unqualified",
+    "Category": "DAX Expressions",
+    "Severity": 3,
+    "Scope": "Measure, CalculatedColumn, CalculatedTable, KPI, CalculationItem"
+  },
+  {
+    "ID": "AVOID_DUPLICATE_MEASURES",
+    "Name": "[DAX Expressions] No two measures should have the same definition",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "USE_THE_TREATAS_FUNCTION_INSTEAD_OF_INTERSECT",
+    "Name": "[DAX Expressions] Use the TREATAS function instead of INTERSECT for virtual relationships",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure, CalculationItem"
+  },
+  {
+    "ID": "USE_THE_DIVIDE_FUNCTION_FOR_DIVISION",
+    "Name": "[DAX Expressions] Use the DIVIDE function for division",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure, CalculatedColumn, CalculationItem"
+  },
+  {
+    "ID": "AVOID_USING_THE_IFERROR_FUNCTION",
+    "Name": "[DAX Expressions] Avoid using the IFERROR function",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure, CalculatedColumn"
+  },
+  {
+    "ID": "MEASURES_SHOULD_NOT_BE_DIRECT_REFERENCES_OF_OTHER_MEASURES",
+    "Name": "[DAX Expressions] Measures should not be direct references of other measures",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "FILTER_COLUMN_VALUES",
+    "Name": "[DAX Expressions] Filter column values with proper syntax",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure, CalculatedColumn, CalculationItem"
+  },
+  {
+    "ID": "FILTER_MEASURE_VALUES_BY_COLUMNS",
+    "Name": "[DAX Expressions] Filter measure values by columns, not tables",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure, CalculatedColumn, CalculationItem"
+  },
+  {
+    "ID": "INACTIVE_RELATIONSHIPS_THAT_ARE_NEVER_ACTIVATED",
+    "Name": "[DAX Expressions] Inactive relationships that are never activated",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Relationship"
+  },
+  {
+    "ID": "AVOID_USING_'1-(X/Y)'_SYNTAX",
+    "Name": "[DAX Expressions] Avoid using '1-(x/y)' syntax",
+    "Category": "DAX Expressions",
+    "Severity": 2,
+    "Scope": "Measure, CalculatedColumn, CalculationItem"
+  },
+  {
+    "ID": "EVALUATEANDLOG_SHOULD_NOT_BE_USED_IN_PRODUCTION_MODELS",
+    "Name": "[DAX Expressions] The EVALUATEANDLOG function should not be used in production models",
+    "Category": "DAX Expressions",
+    "Severity": 1,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "DATA_COLUMNS_MUST_HAVE_A_SOURCE_COLUMN",
+    "Name": "[Error Prevention] Data columns must have a source column",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "DataColumn"
+  },
+  {
+    "ID": "EXPRESSION_RELIANT_OBJECTS_MUST_HAVE_AN_EXPRESSION",
+    "Name": "[Error Prevention] Expression-reliant objects must have an expression",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "Measure, CalculatedColumn, CalculationItem"
+  },
+  {
+    "ID": "AVOID_STRUCTURED_DATA_SOURCES_WITH_PROVIDER_PARTITIONS",
+    "Name": "[Error Prevention] Avoid structured data sources with provider partitions",
+    "Category": "Error Prevention",
+    "Severity": 2,
+    "Scope": "Partition"
+  },
+  {
+    "ID": "AVOID_THE_USERELATIONSHIP_FUNCTION_AND_RLS_AGAINST_THE_SAME_TABLE",
+    "Name": "[Error Prevention] Avoid the USERELATIONSHIP function and RLS against the same table",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "RELATIONSHIP_COLUMNS_SAME_DATA_TYPE",
+    "Name": "[Error Prevention] Relationship columns should be of the same data type",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "Relationship"
+  },
+  {
+    "ID": "AVOID_INVALID_NAME_CHARACTERS",
+    "Name": "[Error Prevention] Avoid invalid characters in names",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "Table, Measure, Hierarchy, Level, Perspective, Partition, DataColumn, CalculatedColumn, CalculatedTable, CalculatedTableColumn, KPI, ModelRole, CalculationGroup, CalculationItem"
+  },
+  {
+    "ID": "AVOID_INVALID_DESCRIPTION_CHARACTERS",
+    "Name": "[Error Prevention] Avoid invalid characters in descriptions",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "Table, Measure, Hierarchy, Level, Perspective, Partition, DataColumn, CalculatedColumn, CalculatedTable, CalculatedTableColumn, KPI, ModelRole, CalculationGroup, CalculationItem"
+  },
+  {
+    "ID": "SET_ISAVAILABLEINMDX_TO_TRUE_ON_NECESSARY_COLUMNS",
+    "Name": "[Error Prevention] Set IsAvailableInMdx to true on necessary columns",
+    "Category": "Error Prevention",
+    "Severity": 3,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "UNNECESSARY_COLUMNS",
+    "Name": "[Maintenance] Remove unnecessary columns",
+    "Category": "Maintenance",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "UNNECESSARY_MEASURES",
+    "Name": "[Maintenance] Remove unnecessary measures",
+    "Category": "Maintenance",
+    "Severity": 2,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "FIX_REFERENTIAL_INTEGRITY_VIOLATIONS",
+    "Name": "[Maintenance] Fix referential integrity violations",
+    "Category": "Maintenance",
+    "Severity": 2,
+    "Scope": "Relationship"
+  },
+  {
+    "ID": "REMOVE_DATA_SOURCES_NOT_REFERENCED_BY_ANY_PARTITIONS",
+    "Name": "[Maintenance] Remove data sources not referenced by any partitions",
+    "Category": "Maintenance",
+    "Severity": 1,
+    "Scope": "ProviderDataSource, StructuredDataSource"
+  },
+  {
+    "ID": "REMOVE_ROLES_WITH_NO_MEMBERS",
+    "Name": "[Maintenance] Remove roles with no members",
+    "Category": "Maintenance",
+    "Severity": 1,
+    "Scope": "ModelRole"
+  },
+  {
+    "ID": "ENSURE_TABLES_HAVE_RELATIONSHIPS",
+    "Name": "[Maintenance] Ensure tables have relationships",
+    "Category": "Maintenance",
+    "Severity": 1,
+    "Scope": "Table, CalculatedTable"
+  },
+  {
+    "ID": "OBJECTS_WITH_NO_DESCRIPTION",
+    "Name": "[Maintenance] Visible objects with no description",
+    "Category": "Maintenance",
+    "Severity": 1,
+    "Scope": "Table, Measure, DataColumn, CalculatedColumn, CalculatedTable, CalculatedTableColumn, CalculationGroup"
+  },
+  {
+    "ID": "PERSPECTIVES_WITH_NO_OBJECTS",
+    "Name": "[Maintenance] Perspectives with no objects",
+    "Category": "Maintenance",
+    "Severity": 1,
+    "Scope": "Perspective"
+  },
+  {
+    "ID": "CALCULATION_GROUPS_WITH_NO_CALCULATION_ITEMS",
+    "Name": "[Maintenance] Calculation groups with no calculation items",
+    "Category": "Maintenance",
+    "Severity": 2,
+    "Scope": "CalculationGroup"
+  },
+  {
+    "ID": "PARTITION_NAME_SHOULD_MATCH_TABLE_NAME_FOR_SINGLE_PARTITION_TABLES",
+    "Name": "[Naming Conventions] Partition name should match table name for single partition tables",
+    "Category": "Naming Conventions",
+    "Severity": 1,
+    "Scope": "Table"
+  },
+  {
+    "ID": "SPECIAL_CHARS_IN_OBJECT_NAMES",
+    "Name": "[Naming Conventions] Object names must not contain special characters",
+    "Category": "Naming Conventions",
+    "Severity": 2,
+    "Scope": "Model, Table, Measure, Hierarchy, Perspective, Partition, DataColumn, CalculatedColumn, CalculatedTable, CalculatedTableColumn, CalculationGroup, CalculationItem"
+  },
+  {
+    "ID": "TRIM_OBJECT_NAMES",
+    "Name": "[Naming Conventions] Trim object names",
+    "Category": "Naming Conventions",
+    "Severity": 1,
+    "Scope": "Model, Table, Measure, Hierarchy, Level, Perspective, Partition, ProviderDataSource, DataColumn, CalculatedColumn, CalculatedTable, CalculatedTableColumn, StructuredDataSource, NamedExpression, ModelRole, CalculationGroup, CalculationItem"
+  },
+  {
+    "ID": "FORMAT_FLAG_COLUMNS_AS_YES/NO_VALUE_STRINGS",
+    "Name": "[Formatting] Format flag columns as Yes/No value strings",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "OBJECTS_SHOULD_NOT_START_OR_END_WITH_A_SPACE",
+    "Name": "[Formatting] Objects should not start or end with a space",
+    "Category": "Formatting",
+    "Severity": 3,
+    "Scope": "Model, Table, Measure, Hierarchy, Perspective, Partition, DataColumn, CalculatedColumn"
+  },
+  {
+    "ID": "DATECOLUMN_FORMATSTRING",
+    "Name": "[Formatting] Provide format string for Date columns",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "MONTHCOLUMN_FORMATSTRING",
+    "Name": "[Formatting] Provide format string for Month columns",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "PROVIDE_FORMAT_STRING_FOR_MEASURES",
+    "Name": "[Formatting] Provide format string for measures",
+    "Category": "Formatting",
+    "Severity": 3,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "NUMERIC_COLUMN_SUMMARIZE_BY",
+    "Name": "[Formatting] Do not summarize numeric columns",
+    "Category": "Formatting",
+    "Severity": 3,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "PERCENTAGE_FORMATTING",
+    "Name": "[Formatting] Percentages should be formatted with thousands separators and 1 decimal",
+    "Category": "Formatting",
+    "Severity": 2,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "INTEGER_FORMATTING",
+    "Name": "[Formatting] Whole numbers should be formatted with thousands separators and no decimals",
+    "Category": "Formatting",
+    "Severity": 2,
+    "Scope": "Measure"
+  },
+  {
+    "ID": "RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE",
+    "Name": "[Formatting] Relationship columns should be of integer data type",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "ADD_DATA_CATEGORY_FOR_COLUMNS",
+    "Name": "[Formatting] Add data category for columns",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "HIDE_FOREIGN_KEYS",
+    "Name": "[Formatting] Hide foreign keys",
+    "Category": "Formatting",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "MARK_PRIMARY_KEYS",
+    "Name": "[Formatting] Mark primary keys",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "HIDE_FACT_TABLE_COLUMNS",
+    "Name": "[Formatting] Hide fact table columns",
+    "Category": "Formatting",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  },
+  {
+    "ID": "FIRST_LETTER_OF_OBJECTS_MUST_BE_CAPITALIZED",
+    "Name": "[Formatting] First letter of objects must be capitalized",
+    "Category": "Formatting",
+    "Severity": 1,
+    "Scope": "Table, Measure, Hierarchy, CalculatedColumn, CalculatedTable, CalculatedTableColumn, CalculationGroup"
+  },
+  {
+    "ID": "MONTH_(AS_A_STRING)_MUST_BE_SORTED",
+    "Name": "[Formatting] Month (as a string) must be sorted",
+    "Category": "Formatting",
+    "Severity": 2,
+    "Scope": "DataColumn, CalculatedColumn, CalculatedTableColumn"
+  }
+]

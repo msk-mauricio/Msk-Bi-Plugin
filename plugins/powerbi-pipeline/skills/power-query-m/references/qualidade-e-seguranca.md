@@ -139,12 +139,14 @@ Null em M representa "ausência de valor" (equivalente ao NULL em SQL). É difer
 // Testar se é null
 valorSeguro = if valor = null then 0 else valor
 
-// Operador "??" não existe em M. Use:
-valorComDefault = if [coluna] = null then "Sem Valor" else [coluna]
+// Coalescência com o operador `??`: devolve o lado direito quando o esquerdo é null
+valorComDefault = [coluna] ?? "Sem Valor"
 
-// Ou a função nativa (cuidado — só funciona em alguns contextos):
-valor = Value.ReplaceType(potencialmenteNulo, type nullable text)
+// Forma explícita, quando o `??` piora a leitura (condição composta, por exemplo)
+valorComDefault = if [coluna] = null then "Sem Valor" else [coluna]
 ```
+
+`??` testa **só null**. Não captura erro — para erro é `try/otherwise` (seção 4).
 
 ### Limpeza de nulls em coluna
 
@@ -188,17 +190,26 @@ keyAjustada = Table.ReplaceValue(Source, null, -1, Replacer.ReplaceValue, {"Clie
 
 ### Tipos nullable vs non-nullable
 
-Ao tipar colunas, você pode especificar se aceitam null:
+`Table.TransformColumnTypes` **não** proíbe null. Ele converte valor a valor com `Number.From`, `Date.From`, `Text.From` e afins — funções cujo retorno é nullable —, então a coluna sai como `nullable <tipo>` mesmo quando você escreve `type number`, e os nulls atravessam sem erro:
 
 ```m
-// Aceita null (padrão do PQ na maioria dos casos)
+// As duas linhas dão no mesmo: coluna nullable number, nulls preservados
 Table.TransformColumnTypes(Source, {{"Valor", type nullable number}})
-
-// NÃO aceita null (a query vai falhar se algum null aparecer)
 Table.TransformColumnTypes(Source, {{"Valor", type number}})
 ```
 
-Usar `non-nullable` em colunas críticas é uma forma de "contratar" o dado: se o valor vier null, a query falha explicitamente em vez de propagar silenciosamente.
+Confira com `Table.Schema(Source)` — a coluna aparece com `Kind = "number"` e `IsNullable = true` nos dois casos.
+
+Para "contratar" o dado de verdade (falhar quando vier null onde não pode), a validação tem que ser explícita:
+
+```m
+__chaveCliente = Table.Column(Source, "ClienteId"),
+chaveValidada = if List.NonNullCount(__chaveCliente) <> List.Count(__chaveCliente)
+                then error "fVendas: ClienteId veio com null — verifique a origem"
+                else Source
+```
+
+Isso varre a coluna inteira e quebra folding. Use só em chave crítica, e prefira jogar a checagem para a fonte (constraint no DWH) ou para a auditoria do modelo.
 
 ---
 
@@ -337,7 +348,7 @@ Coloque essa validação logo após o Source. Se a fonte mudar, a query falha co
 ```m
 // Verificar se coluna de data contém apenas datas válidas
 validaData = Table.AddColumn(Source, "DataValida", each
-    try Date.From([DataTexto]) = null false otherwise false,
+    try Date.From([DataTexto]) <> null otherwise false,
     type logical
 )
 ```
@@ -493,7 +504,7 @@ Para consistência, prefira:
 
 ```m
 // Data atual (sem hora) considerando UTC
-dataAtualUtc = Date.From(DateTime.FromFileTime(DateTime.ToText(DateTime.UtcNow())))
+dataAtualUtc = Date.From(DateTimeZone.UtcNow())
 
 // Ou converter para timezone específico
 dataAtualBr = Date.From(DateTimeZone.SwitchZone(DateTimeZone.UtcNow(), -3))  // UTC-3 (BR)

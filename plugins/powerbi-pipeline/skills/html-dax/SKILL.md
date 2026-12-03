@@ -3,7 +3,9 @@ name: html-dax
 description: >
   Use SEMPRE que o projeto pedir página HTML completa dentro do relatório Power BI — frases-gatilho:
   "página HTML", "landing page no Power BI", "welcome screen", "header rico", "cards HTML",
-  "grade de KPI cards em HTML", "HTML Content", "medida HTML", "CSS no Power BI", "Markdown no
+  "grade de KPI cards em HTML", "grade bento", "anel de progresso em CSS", "ranking com barras",
+  "linha do tempo de etapas", "calendário de calor", "funil em HTML", "narrativa dinâmica",
+  "tabela estilizada em HTML", "HTML Content", "medida HTML", "CSS no Power BI", "Markdown no
   relatório", "publicCustomVisuals". Também quando aparecer o sintoma "Can't display this visual.
   To see this custom visual, add it to this report first" ou HTML aparecendo como texto cru.
   Aplica-se às Fases 4 (medida), 6 (registro do visual + binding + stylesheet) e 7 (QA).
@@ -34,7 +36,11 @@ num custom visual que precisa estar **registrado no `report.json`** (`publicCust
 | 5 | Landing page/welcome screen, header rico, grade de cards com CSS moderno — layout que 1–4 não cobrem | **HTML Content (esta skill)** |
 
 HTML por hábito é falha de revisão: só desça à linha 5 quando 1–4 não atendem, e registre o porquê
-no handoff.
+no handoff. Chegando à linha 5, comece por um layout pronto e verificado de
+`references/galeria-html.md` (tons visuais, grade bento, anel de progresso CSS, ranking, etapas,
+calendário de calor, funil, narrativa dinâmica, tabela estilizada, Markdown, movimento) em vez de
+desenhar do zero; os fundamentos (sanitização, cards, hero, header, flip, assets, acessibilidade)
+estão em `references/padroes-html-css.md`.
 
 ## Decisão de edição — por projeto, ANTES de desenhar (D-23)
 
@@ -72,10 +78,19 @@ de pinning de versão). Sem essas respostas, prometa layout nativo, não HTML.
 
 ## Onde a medida mora (D-23)
 
+⚠️ **Editar `Medidas.tmdl` é editar TMDL: siga a skill `tmdl`.** A regra que mais derruba projeto:
+**TMDL não tem comentário** — `//` e `/* */` soltos entre objetos fazem o PBIP parar de abrir
+(`TMDL Format Error / InvalidLineType: Other!` com o número da linha). Só `///` (descrição, na linha
+imediatamente acima do objeto) é válido; para marcar região gerada por script, ancore numa `///`
+existente. Indentação é tab; o bloco novo entra antes da `partition` da tabela.
+
 Default: tabela `Medidas` (D-17), nome de negócio + sufixo ` HTML` (ex.: `Home Página HTML`),
 `displayFolder: 92. Páginas HTML`, descrição `///`, **sem `dataCategory`** — o visual recebe texto
-puro; `dataCategory: ImageUrl` aqui é defeito. Cores **sempre** via medidas de token (pasta
-`91. Cores`, compartilhada com o SVG) — hex literal em medida HTML é falha de revisão. Extension
+puro; `dataCategory: ImageUrl` aqui é defeito. Cores **sempre** via medidas de token (catálogo de
+14 tokens na pasta `91. Cores`, compartilhado com o SVG — `references/galeria-html.md` §0 e
+`../svg-dax/references/cores-e-tema.md`: `[Cor Primária]`, `[Cor Positiva]`, `[Cor Texto Suave]`,
+`[Cor Fundo Card]`…) — hex literal em medida HTML é falha de revisão; alfa de um token por hex de 8
+dígitos (`" & [Cor Primária] & "1A"`), não por token novo. Extension
 measure segue o caminho secundário delimitado da D-22 (mesmas regras, sem o campo `dataCategory`).
 HTML **nunca** por coluna importada via Power Query — teto de 32.766 caracteres com truncamento
 silencioso; medida DAX vai a ~2,1 milhões (empírico); conteúdo grande vindo de dados → chunking em
@@ -89,8 +104,8 @@ linhas < 32.766 + remontagem com `CONCATENATEX`.
 			VAR __Css =
 			    "<style>" &
 			    ".kpiGrid { display: flex; gap: 16px; flex-wrap: wrap; font-family: 'Segoe UI', sans-serif; } " &
-			    ".kpiCard { flex: 1 1 200px; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); } " &
-			    ".kpiCard:hover { transform: translateY(-4px); transition: transform 0.2s; } " &
+			    ".kpiCard { flex: 1 1 200px; border-radius: 8px; padding: 16px; border: 1px solid #E0E4E2; } " &
+			    ".kpiCard:hover { transform: translateY(-2px); transition: transform 0.2s; } " &
 			    ".kpiTitulo { font-size: 12px; color: " & [Cor Texto Suave] & "; } " &
 			    ".kpiValor { font-size: 24px; font-weight: 600; }" &
 			    "</style>"
@@ -115,14 +130,19 @@ linhas < 32.766 + remontagem com `CONCATENATEX`.
 			```
 		formatString: "General"
 		displayFolder: 92. Páginas HTML
-		lineageTag: <GUID-novo>
 ````
 
-Convenções fixas (não improvisar): **aspas simples nos atributos** (`style='...'` — evita escapar as
+Convenções fixas (não improvisar): **primeira regra do `<style>` é
+`html, body { margin: 0; padding: 0; }`** — o visual renderiza num iframe cujo body traz a margem
+padrão de 8 px do navegador, e são esses 8 px que fazem o conteúdo transbordar e aparecer barra de
+rolagem cortando a última linha do bloco (o esqueleto acima omite a regra por brevidade — inclua-a);
+**aspas simples nos atributos** (`style='...'` — evita escapar as
 aspas duplas do DAX); texto vindo do modelo escapado com `SUBSTITUTE` na ordem `&` → `<` → `>`
 (primeiro o `&`!); números interpolados em CSS/atributos via `INT()` ou
 `FORMAT ( x, "0.0#", "en-US" )` e rótulos via `FORMAT ( v, fmt, "pt-BR" )` — mesma regra de locale
-da D-22 (vírgula decimal pt-BR quebra valor CSS sem erro visível); dados repetidos via
+da D-22 (vírgula decimal pt-BR quebra valor CSS sem erro visível), e **depois do ponto decimal só
+`0` e `#` são placeholders** (`"#,0,,.1"` imprime o literal `1`: todo valor vira `X,1`; uma casa
+decimal é `"#,0,,.0"`); dados repetidos via
 `CONCATENATEX` sobre tabela de configuração + `SWITCH` para resolver medidas por nome (card novo =
 linha nova, sem editar layout); `UNICHAR()`/SVG inline para ícones; medida HTML **embrulha medidas
 base aprovadas** (D-04) — nunca esconde lógica de negócio nova; CSS estrutural preferencialmente no
@@ -142,6 +162,15 @@ Granularity, tooltip) + receita dos botões transparentes: `references/binding-p
 Pendências runtime: a 1ª abertura no Desktop **baixa o visual do AppSource** (exige internet +
 AppSource liberado); **sem pinning de versão** (auto-update → drift) — registrar ambas no `TODO.md`.
 
+**Ferramentas e avisos de validação:**
+
+- `powerbi-report-author validate <.Report>` devolve **`succeededWithWarnings` ("unknown visual
+  type")** para o GUID do HTML Content — esperado para custom visual, não corrija;
+  `powerbi-report-author preview-visuals <.Report>` inventaria as instâncias por GUID.
+- `powerbi-desktop screenshot <pageId>` (via `desktop-bridge`) — `pageId` é o nome da pasta em
+  `pages/`, não o displayName.
+- DAX multi-linha (`pbi dax execute --file`) nunca via `-e`; `DEFINE MEASURE` testa sem alterar o modelo.
+
 ## Erros comuns (sintoma → causa)
 
 | Sintoma | Causa |
@@ -156,6 +185,14 @@ AppSource liberado); **sem pinning de versão** (auto-update → drift) — regi
 | Visual em branco no export PDF/PPT | Edição standard não exporta — trocar para lite ou aceitar pendência |
 | Iframe em branco no Desktop | Iframe nunca renderiza no Desktop (e é proibido por padrão — D-23) |
 | Página quebra com dado contendo `&`/`<` | Escaping ausente (`SUBSTITUTE` na ordem `&` → `<` → `>`) |
+| Anel CSS vira disco cheio ou some | `conic-gradient` sem o miolo (`.anelMiolo`) ou porcentagem com vírgula pt-BR — `INT()` |
+| Card "vidro" sem efeito | `backdrop-filter` sem fundo atrás (gradiente na própria página HTML) — ou sanitizado: validar H6; degrada para "suave" |
+| Animação reinicia a cada clique | Comportamento esperado: o visual re-renderiza a cada atualização — desligar em páginas com muita interação |
+| Barra de rolagem no bloco, última linha cortada | Margem padrão de 8 px do `body` do iframe — abrir o `<style>` com `html, body { margin: 0; padding: 0; }` e conferir a conta de altura (conteúdo ≤ altura do visual − ~62 px de título, subtítulo e padding) |
+| PBIP não abre, `TMDL Format Error / InvalidLineType: Other!` com número de linha | Comentário `//` solto no `.tmdl` — TMDL só aceita `///` colado no objeto |
+| Todo valor em milhões termina em `,1` | Format string `#,0,,.1`: depois do ponto, `1` é literal — usar `#,0,,.0` |
+| Preview no navegador mistura o estilo de dois blocos | Artefato do preview, não do relatório: no Power BI cada visual é um iframe isolado; num arquivo HTML único os `<style>` de todas as medidas se sobrepõem — isolar cada bloco em `<iframe srcdoc>` antes de concluir que há defeito |
+| `validate` retorna `succeededWithWarnings` "unknown visual type" | Esperado para o GUID do custom visual — não é defeito |
 
 ## Validação (obrigatória antes de fechar gate)
 
@@ -166,6 +203,12 @@ oficial), **H9** performance/interatividade + loop `desktop-bridge` (validate �
 screenshot). Medida testável sem tocar o modelo via `DEFINE MEASURE` (D-15). Matriz completa e
 receitas: `references/validacao-html.md`.
 
+⚠️ **Medida gravada no TMDL exige reabrir o PBIP — e isso é a única prova de que o arquivo está
+válido.** `powerbi-report-author validate` lê só a pasta `.Report` e dá 0 erros com um TMDL
+corrompido; o `reload` do `desktop-bridge` recarrega só PBIR. Pedir ao usuário para reabrir o PBIP e
+confirmar as páginas em `powerbi-desktop status`. Um Desktop que já estava aberto **antes** da edição
+segue com o modelo antigo em memória e mascara o erro.
+
 ## Checklist de encerramento
 
 - [ ] Hierarquia de escolha (1–4 antes do HTML) percorrida e justificada no handoff
@@ -175,10 +218,14 @@ receitas: `references/validacao-html.md`.
       **sem `dataCategory`**, descrição `///`
 - [ ] Cores só via tokens (`91. Cores`); escaping; locale en-US em números CSS; guarda de contexto
       vazio ou `noDataMessage`
+- [ ] Layout partiu de um padrão da galeria (`references/galeria-html.md`); tom visual (plano por
+      padrão) decidido para o relatório inteiro e registrado no `DECISIONS.md`
 - [ ] Rastreabilidade: medida HTML entra na coluna Visual/Página das **mesmas linhas** dos KPIs que
       exibe (embrulha só medidas base aprovadas, D-04); página puramente estrutural não cria KPI
 - [ ] Validação H1–H5 anexada ao gate 4b; H6–H9 nas Fases 6/7; screenshot via `desktop-bridge`
       quando disponível
+- [ ] **PBIP reaberto depois de gravar o TMDL** e páginas listadas em `powerbi-desktop status`
+- [ ] Screenshot conferido bloco a bloco: nenhuma barra de rolagem, nenhuma última linha cortada
 - [ ] Pendências runtime no `TODO.md` (download do visual na 1ª abertura, teste mobile, drift de
       versão do AppSource); CHANGELOG conforme o modo (pipeline: orquestrador grava; avulso/manual:
       você grava)

@@ -24,6 +24,7 @@ Antes de editar medidas à mão, invoque a skill de plugin correspondente **se d
 - Autoria DAX: `power-bi-dax` — atenção: DAX multi-linha (VAR/RETURN) não pode ser passado via `-e`; usar `--file` ou stdin.
 - Sintaxe TMDL de medidas: `pbip:tmdl` (fallback: `tmdl` local).
 - Sparklines/gráficos inline via DAX: skill local `svg-dax` (convenções do kit, D-22 — carregar sob demanda via tool `Skill` quando o requisito pedir gráfico em célula/cartão) + `reports:svg-visuals` (templates prontos).
+- Autoverificação antes de devolver o Gate 4b: skill local `auditoria-bpa` (carregar sob demanda via tool `Skill`; categorias DAX e Formatação) + `dax/references/performance-dax.md`. Achados 🔴 corrigidos ou registrados no handoff.
 - Páginas HTML completas via DAX: skill local `html-dax` (convenções do kit, D-23 — carregar sob demanda via tool `Skill` quando o requisito pedir landing page/header/grade de cards HTML) — medida de texto puro, **sem** `dataCategory`.
 
 ## Objetivo
